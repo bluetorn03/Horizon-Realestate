@@ -9,6 +9,9 @@ import { AboutSection } from '../components/AboutSection';
 import { ServicesSection } from '../components/ServicesSection';
 import { TestimonialsSection } from '../components/TestimonialsSection';
 import { ContactSection } from '../components/ContactSection';
+import { HomeStoryShowcase } from '../components/motion/HomeStoryShowcase';
+import { HorizontalManifesto } from '../components/motion/HorizontalManifesto';
+import { WordBlurReveal } from '../components/motion/CoastalMotion';
 import { useSite } from '../context/SiteContext';
 
 export const HomePage: React.FC = () => {
@@ -45,7 +48,12 @@ export const HomePage: React.FC = () => {
       {/* 2. Trust badges */}
       <TrustBadges />
 
-      {/* 3. Featured properties */}
+      {/* 3. Coastal-cards inspired Pinned 3D Card-Deck Showcase */}
+      {!loading && properties.length > 0 && (
+        <HomeStoryShowcase properties={properties} onSelectProperty={viewProperty} />
+      )}
+
+      {/* 4. Featured properties */}
       <section id="properties-section" className="py-16 sm:py-20 bg-stone-50 px-4 sm:px-8 border-b border-stone-200">
         <div className="max-w-7xl mx-auto">
           <div className="flex flex-col md:flex-row md:items-end justify-between mb-8 gap-4">
@@ -53,9 +61,11 @@ export const HomePage: React.FC = () => {
               <div className="text-[11px] font-bold tracking-[0.2em] text-amber-700 uppercase mb-1.5">
                 FEATURED PROPERTIES
               </div>
-              <h2 className="text-2xl sm:text-3xl lg:text-4xl font-bold text-slate-950 font-serif-luxury tracking-tight">
-                Explore Our Exclusive Properties
-              </h2>
+              <WordBlurReveal
+                as="h2"
+                text="Explore Our Exclusive Properties"
+                className="text-2xl sm:text-3xl lg:text-4xl font-bold text-slate-950 font-serif-luxury tracking-tight"
+              />
             </div>
             <Link
               to="/properties"
@@ -80,13 +90,13 @@ export const HomePage: React.FC = () => {
         </div>
       </section>
 
-      {/* 4. Stats */}
+      {/* 5. Stats */}
       <StatsCounter />
 
-      {/* 5. About preview */}
+      {/* 6. About preview */}
       <AboutSection onLearnMore={() => navigate('/about')} />
 
-      {/* 6. Services preview */}
+      {/* 7. Services preview */}
       <ServicesSection
         onSelectCategory={(cat) =>
           navigate(cat === 'All' ? '/properties' : `/properties?category=${encodeURIComponent(cat)}`)
@@ -94,10 +104,13 @@ export const HomePage: React.FC = () => {
         onOpenAddProperty={openAddProperty}
       />
 
-      {/* 7. Testimonials */}
+      {/* 8. Coastal-cards inspired Horizontal Scroll Manifesto */}
+      <HorizontalManifesto />
+
+      {/* 9. Testimonials */}
       <TestimonialsSection />
 
-      {/* 8. Contact */}
+      {/* 10. Contact */}
       <ContactSection />
     </>
   );

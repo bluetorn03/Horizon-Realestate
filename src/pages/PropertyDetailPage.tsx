@@ -1,4 +1,5 @@
 import React, { useEffect, useState } from 'react';
+import { AnimatePresence, motion } from 'motion/react';
 import { Link, useParams } from 'react-router-dom';
 import {
   ChevronLeft,
@@ -26,6 +27,7 @@ import { useSite } from '../context/SiteContext';
 import { fetchPropertyById } from '../lib/firebase';
 import { formatPropertyPrice } from '../lib/format';
 import { PropertyGrid } from '../components/PropertyGrid';
+import { CharRiseReveal, EASE_BACK, EASE_OUT, TiltCard3D } from '../components/motion/CoastalMotion';
 
 export const PropertyDetailPage: React.FC = () => {
   const { id } = useParams<{ id: string }>();
@@ -169,14 +171,26 @@ export const PropertyDetailPage: React.FC = () => {
       <div className="max-w-7xl mx-auto px-4 sm:px-8 py-8 sm:py-10 space-y-10">
         {/* Gallery */}
         <div className="space-y-3">
-          <div className="relative aspect-[16/9] sm:aspect-[21/9] rounded-2xl overflow-hidden bg-stone-900 shadow-md group">
-            <img
-              src={images[activeImageIndex]}
-              alt={property.title}
-              className="w-full h-full object-cover transition-all duration-300"
-              referrerPolicy="no-referrer"
-            />
-            <div className="absolute top-4 left-4 flex items-center gap-2">
+          <motion.div
+            initial={{ clipPath: 'inset(6% 4% 6% 4% round 22px)', opacity: 0.4 }}
+            animate={{ clipPath: 'inset(0% 0% 0% 0% round 16px)', opacity: 1 }}
+            transition={{ duration: 0.72, ease: EASE_OUT }}
+            className="relative aspect-[16/9] sm:aspect-[21/9] rounded-2xl overflow-hidden bg-stone-900 shadow-lg group"
+          >
+            <AnimatePresence mode="wait">
+              <motion.img
+                key={activeImageIndex}
+                src={images[activeImageIndex]}
+                alt={property.title}
+                initial={{ opacity: 0, scale: 1.04 }}
+                animate={{ opacity: 1, scale: 1 }}
+                exit={{ opacity: 0, scale: 0.98 }}
+                transition={{ duration: 0.4, ease: EASE_OUT }}
+                className="w-full h-full object-cover"
+                referrerPolicy="no-referrer"
+              />
+            </AnimatePresence>
+            <div className="absolute top-4 left-4 flex items-center gap-2 z-10">
               <span
                 className={`text-[11px] font-bold tracking-wider uppercase px-2.5 py-1 rounded text-white shadow-sm ${
                   property.listingType === 'sale' ? 'bg-amber-600' : property.listingType === 'rent' ? 'bg-slate-900' : 'bg-emerald-700'
@@ -193,24 +207,24 @@ export const PropertyDetailPage: React.FC = () => {
               <>
                 <button
                   onClick={() => setActiveImageIndex((prev) => (prev === 0 ? images.length - 1 : prev - 1))}
-                  className="absolute left-3 top-1/2 -translate-y-1/2 p-2 rounded-full bg-black/50 hover:bg-black/80 text-white transition-colors"
+                  className="absolute left-3 top-1/2 -translate-y-1/2 p-2 rounded-full bg-black/50 hover:bg-black/80 text-white transition-colors z-10 cursor-pointer"
                   aria-label="Previous image"
                 >
                   <ChevronLeft className="w-5 h-5" />
                 </button>
                 <button
                   onClick={() => setActiveImageIndex((prev) => (prev === images.length - 1 ? 0 : prev + 1))}
-                  className="absolute right-3 top-1/2 -translate-y-1/2 p-2 rounded-full bg-black/50 hover:bg-black/80 text-white transition-colors"
+                  className="absolute right-3 top-1/2 -translate-y-1/2 p-2 rounded-full bg-black/50 hover:bg-black/80 text-white transition-colors z-10 cursor-pointer"
                   aria-label="Next image"
                 >
                   <ChevronRight className="w-5 h-5" />
                 </button>
-                <div className="absolute bottom-3 right-3 bg-black/60 backdrop-blur-xs text-white text-[11px] font-bold px-2.5 py-1 rounded-md">
+                <div className="absolute bottom-3 right-3 bg-black/60 backdrop-blur-xs text-white text-[11px] font-bold px-2.5 py-1 rounded-md z-10">
                   {activeImageIndex + 1} / {images.length}
                 </div>
               </>
             )}
-          </div>
+          </motion.div>
 
           {images.length > 1 && (
             <div className="flex gap-2 overflow-x-auto pb-1">
@@ -218,7 +232,7 @@ export const PropertyDetailPage: React.FC = () => {
                 <button
                   key={idx}
                   onClick={() => setActiveImageIndex(idx)}
-                  className={`relative w-24 h-16 rounded-lg overflow-hidden shrink-0 border-2 transition-all ${
+                  className={`relative w-24 h-16 rounded-lg overflow-hidden shrink-0 border-2 transition-all cursor-pointer ${
                     activeImageIndex === idx ? 'border-amber-500 ring-2 ring-amber-500/20' : 'border-transparent opacity-70 hover:opacity-100'
                   }`}
                 >
@@ -233,7 +247,7 @@ export const PropertyDetailPage: React.FC = () => {
         <div className="flex flex-col md:flex-row md:items-end justify-between gap-4 pb-6 border-b border-stone-200">
           <div>
             <h1 className="text-2xl sm:text-3xl font-bold text-slate-900 font-serif-luxury">
-              {property.title}
+              <CharRiseReveal text={property.title} immediate stagger={0.018} />
             </h1>
             <div className="flex items-center gap-1.5 text-xs text-slate-600 mt-2">
               <MapPin className="w-4 h-4 text-amber-600 shrink-0" />
@@ -241,7 +255,12 @@ export const PropertyDetailPage: React.FC = () => {
             </div>
           </div>
 
-          <div className="text-left md:text-right">
+          <motion.div
+            initial={{ opacity: 0, y: 12 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ duration: 0.5, delay: 0.25, ease: EASE_OUT }}
+            className="text-left md:text-right"
+          >
             <div className="text-2xl sm:text-3xl font-bold text-[#b47c28] tracking-tight">
               {formatPropertyPrice(property.price, property.listingType)}
               {property.listingType === 'rent' && <span className="text-xs text-slate-500 font-normal ml-1">/ Month</span>}
@@ -249,13 +268,20 @@ export const PropertyDetailPage: React.FC = () => {
             <div className="text-xs text-slate-500 mt-0.5">
               Property ID: #{property.id.slice(0, 8).toUpperCase()}
             </div>
-          </div>
+          </motion.div>
         </div>
 
-        {/* Specs */}
-        <div className="grid grid-cols-2 sm:grid-cols-4 gap-4 p-5 bg-white rounded-xl border border-stone-200">
-          {specs.map((spec) => (
-            <div key={spec.label} className="flex items-center gap-3">
+        {/* Specs with staggered eBack pop */}
+        <div className="grid grid-cols-2 sm:grid-cols-4 gap-4 p-5 bg-white rounded-xl border border-stone-200 shadow-xs">
+          {specs.map((spec, idx) => (
+            <motion.div
+              key={spec.label}
+              initial={{ opacity: 0, y: 18, scale: 0.94 }}
+              whileInView={{ opacity: 1, y: 0, scale: 1 }}
+              viewport={{ once: true, amount: 'some' }}
+              transition={{ duration: 0.48, delay: idx * 0.07, ease: EASE_BACK }}
+              className="flex items-center gap-3"
+            >
               <div className="w-10 h-10 rounded-lg bg-stone-50 border border-stone-200 flex items-center justify-center text-amber-700 shadow-xs">
                 <spec.icon className="w-5 h-5" />
               </div>
@@ -263,7 +289,7 @@ export const PropertyDetailPage: React.FC = () => {
                 <div className="text-[11px] uppercase tracking-wider text-slate-500 font-bold">{spec.label}</div>
                 <div className="text-sm font-bold text-slate-900">{spec.value}</div>
               </div>
-            </div>
+            </motion.div>
           ))}
         </div>
 
@@ -317,12 +343,13 @@ export const PropertyDetailPage: React.FC = () => {
 
           {/* Sidebar */}
           <div className="space-y-5">
-            <div className="p-6 bg-slate-900 text-white rounded-2xl">
+            <TiltCard3D maxTilt={5}>
+            <div className="p-6 bg-slate-900 text-white rounded-2xl shadow-xl">
               <div className="flex items-center gap-4 mb-5">
                 <img
                   src={property.ownerPhoto || 'https://images.unsplash.com/photo-1560250097-0b93528c311a?auto=format&fit=crop&w=256&q=80'}
                   alt={property.ownerName || 'Advisor'}
-                  className="w-14 h-14 rounded-full object-cover border-2 border-amber-500/80"
+                  className="w-14 h-14 rounded-full object-cover object-top border-2 border-amber-500/80"
                   referrerPolicy="no-referrer"
                 />
                 <div>
@@ -368,6 +395,7 @@ export const PropertyDetailPage: React.FC = () => {
                 </button>
               )}
             </div>
+            </TiltCard3D>
 
             {isOwner && (
               <div className="p-4 bg-amber-50 rounded-xl border border-amber-200 space-y-3">
