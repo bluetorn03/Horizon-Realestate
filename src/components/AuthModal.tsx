@@ -201,9 +201,10 @@ export const AuthModal: React.FC<AuthModalProps> = ({
 
           <div className="relative flex items-center justify-center">
             <div className="border-t border-stone-200 w-full"></div>
-            <span className="bg-white px-3 text-[11px] font-bold text-slate-400 uppercase tracking-wider">
+            <span className="bg-white px-3 text-[11px] font-bold text-slate-400 uppercase tracking-wider whitespace-nowrap shrink-0">
               Or with email
             </span>
+            <div className="border-t border-stone-200 w-full"></div>
           </div>
 
           {/* Form */}

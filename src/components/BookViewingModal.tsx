@@ -42,7 +42,7 @@ export const BookViewingModal: React.FC<BookViewingModalProps> = ({
   const formattedDefaultDate = tomorrow.toISOString().split('T')[0];
 
   const [date, setDate] = useState(formattedDefaultDate);
-  const [timeSlot, setTimeSlot] = useState('11:30 AM');
+  const [timeSlot, setTimeSlot] = useState('11:00 AM');
   const [userName, setUserName] = useState(user?.displayName || '');
   const [userEmail, setUserEmail] = useState(user?.email || '');
   const [userPhone, setUserPhone] = useState('+91 98200 12345');
