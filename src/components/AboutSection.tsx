@@ -1,5 +1,7 @@
 import React, { useState } from 'react';
+import { motion } from 'motion/react';
 import { Play, ArrowRight, CheckCircle2, Award, Shield, Compass } from 'lucide-react';
+import { EASE_OUT, ParallaxDepthFrame, WordBlurReveal } from './motion/CoastalMotion';
 
 interface AboutSectionProps {
   onLearnMore: () => void;
@@ -16,54 +18,67 @@ export const AboutSection: React.FC<AboutSectionProps> = ({
     <section id="about-section" className="py-20 sm:py-24 bg-white px-4 sm:px-8 overflow-hidden">
       <div className="max-w-7xl mx-auto">
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-12 lg:gap-16 items-center">
-          {/* Left Column: City Skyline Sunset Image with Golden Play Button */}
-          <div className="relative rounded-2xl overflow-hidden shadow-2xl group">
-            <img
-              src="https://images.unsplash.com/photo-1512453979798-5ea266f8880c?auto=format&fit=crop&w=1200&q=80"
-              alt="City Skyline Sunset - Horizon Estates Vision"
-              className="w-full h-[380px] sm:h-[450px] object-cover group-hover:scale-105 transition-transform duration-700 ease-out"
-              referrerPolicy="no-referrer"
-            />
-            {/* Warm twilight overlay */}
-            <div className="absolute inset-0 bg-gradient-to-t from-slate-950/60 via-slate-950/20 to-transparent" />
+          {/* Left Column: 3D Scroll Yaw Skyline Image with Golden Play Button */}
+          <ParallaxDepthFrame yawFrom={-8} yawTo={5} tiltFrom={4} tiltTo={-2}>
+            <div className="relative rounded-2xl overflow-hidden shadow-2xl group">
+              <img
+                src="https://images.unsplash.com/photo-1512453979798-5ea266f8880c?auto=format&fit=crop&w=1200&q=80"
+                alt="City Skyline Sunset - Horizon Estates Vision"
+                className="w-full h-[380px] sm:h-[450px] object-cover group-hover:scale-105 transition-transform duration-700 ease-out"
+                referrerPolicy="no-referrer"
+              />
+              {/* Warm twilight overlay */}
+              <div className="absolute inset-0 bg-gradient-to-t from-slate-950/60 via-slate-950/20 to-transparent" />
 
-            {/* Glowing Golden Play Button matching reference */}
-            <div className="absolute inset-0 flex items-center justify-center">
-              <button
-                id="about-play-video-btn"
-                onClick={() => setShowVideoModal(true)}
-                className="w-16 h-16 sm:w-20 sm:h-20 rounded-full bg-amber-500/90 hover:bg-amber-500 text-slate-950 flex items-center justify-center shadow-2xl backdrop-blur-xs transition-all transform hover:scale-110 ring-8 ring-amber-500/30 group-hover:ring-amber-500/50"
-                title="Watch Horizon Estates Story"
-                aria-label="Play brand video"
-              >
-                <Play className="w-7 h-7 fill-slate-950 text-slate-950 ml-1" />
-              </button>
-            </div>
-
-            {/* Bottom floating badge */}
-            <div className="absolute bottom-4 left-4 right-4 bg-white/95 backdrop-blur-md p-4 rounded-xl shadow-lg border border-stone-200/60 flex items-center justify-between">
-              <div>
-                <div className="text-xs font-bold text-slate-900">Virtual & On-Site Experience</div>
-                <div className="text-[11px] text-slate-500">Experience world-class real estate presentation</div>
+              {/* Glowing Golden Play Button with ambient pulse */}
+              <div className="absolute inset-0 flex items-center justify-center">
+                <motion.button
+                  id="about-play-video-btn"
+                  onClick={() => setShowVideoModal(true)}
+                  animate={{ scale: [1, 1.06, 1] }}
+                  transition={{ duration: 3, repeat: Infinity, ease: 'easeInOut' }}
+                  className="w-16 h-16 sm:w-20 sm:h-20 rounded-full bg-amber-500/90 hover:bg-amber-500 text-slate-950 flex items-center justify-center shadow-2xl backdrop-blur-xs transition-colors ring-8 ring-amber-500/30 group-hover:ring-amber-500/50 cursor-pointer"
+                  title="Watch Horizon Estates Story"
+                  aria-label="Play brand video"
+                >
+                  <Play className="w-7 h-7 fill-slate-950 text-slate-950 ml-1" />
+                </motion.button>
               </div>
-              <div className="flex items-center gap-1 text-amber-600 text-xs font-bold">
-                <Compass className="w-4 h-4" />
-                <span>360° Tours</span>
+
+              {/* Bottom floating badge */}
+              <div className="absolute bottom-4 left-4 right-4 bg-white/95 backdrop-blur-md p-4 rounded-xl shadow-lg border border-stone-200/60 flex items-center justify-between">
+                <div>
+                  <div className="text-xs font-bold text-slate-900">Virtual & On-Site Experience</div>
+                  <div className="text-[11px] text-slate-500">Experience world-class real estate presentation</div>
+                </div>
+                <div className="flex items-center gap-1 text-amber-600 text-xs font-bold">
+                  <Compass className="w-4 h-4" />
+                  <span>360° Tours</span>
+                </div>
               </div>
             </div>
-          </div>
+          </ParallaxDepthFrame>
 
-          {/* Right Column: Narrative Content matching reference */}
-          <div className="flex flex-col justify-center">
+          {/* Right Column: Narrative Content */}
+          <motion.div
+            initial={{ opacity: 0, x: 24 }}
+            whileInView={{ opacity: 1, x: 0 }}
+            viewport={{ once: true, amount: 'some' }}
+            transition={{ duration: 0.6, ease: EASE_OUT }}
+            className="flex flex-col justify-center"
+          >
             {/* Eyebrow badge */}
             <div className="text-[11px] font-bold tracking-[0.2em] text-amber-700 uppercase mb-2">
               ABOUT US
             </div>
 
-            <h2 className="text-3xl sm:text-4xl lg:text-5xl font-bold text-slate-950 font-serif-luxury tracking-tight leading-tight mb-6">
-              Building Trust, <br />
-              <span className="text-amber-700 font-serif-luxury">Delivering Value</span>
-            </h2>
+            <WordBlurReveal
+              as="h2"
+              text="Building Trust, Delivering Value"
+              mutedWords={['Delivering', 'Value']}
+              mutedClassName="text-amber-700 font-serif-luxury"
+              className="text-3xl sm:text-4xl lg:text-5xl font-bold text-slate-950 font-serif-luxury tracking-tight leading-tight mb-6"
+            />
 
             <p className="text-sm sm:text-base text-slate-600 leading-relaxed mb-6 font-normal">
               Horizon Estates is a premier real estate firm dedicated to helping you find the perfect property. With years of experience and a passion for excellence, we make your real estate journey smooth, transparent, and exceptionally rewarding.
@@ -101,13 +116,13 @@ export const AboutSection: React.FC<AboutSectionProps> = ({
               <button
                 id="about-learn-more-btn"
                 onClick={onLearnMore}
-                className="inline-flex items-center gap-2 bg-[#0b1329] hover:bg-slate-900 text-white font-bold text-xs uppercase tracking-wider px-6 py-3.5 rounded-md shadow-md transition-all transform hover:-translate-y-0.5"
+                className="inline-flex items-center gap-2 bg-[#0b1329] hover:bg-slate-900 text-white font-bold text-xs uppercase tracking-wider px-6 py-3.5 rounded-md shadow-md transition-all transform hover:-translate-y-0.5 cursor-pointer"
               >
                 <span>LEARN MORE ABOUT US</span>
                 <ArrowRight className="w-4 h-4 text-amber-400" />
               </button>
             </div>
-          </div>
+          </motion.div>
         </div>
       </div>
 

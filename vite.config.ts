@@ -24,6 +24,7 @@ export default defineConfig(() => {
           manualChunks: {
             'react-vendor': ['react', 'react-dom', 'react-router-dom'],
             'firebase-vendor': ['firebase/app', 'firebase/auth', 'firebase/firestore'],
+            'motion-vendor': ['motion'],
             'ui-vendor': ['lucide-react', 'canvas-confetti'],
           },
         },

@@ -1,6 +1,8 @@
 import React, { useState } from 'react';
+import { motion } from 'motion/react';
 import { Mail, Phone, MapPin, Send, CheckCircle2, Clock } from 'lucide-react';
 import { SITE } from '../data/site';
+import { EASE_GLIDE, EASE_OUT, WordBlurReveal } from './motion/CoastalMotion';
 
 export const ContactSection: React.FC = () => {
   const [submitted, setSubmitted] = useState(false);
@@ -19,17 +21,24 @@ export const ContactSection: React.FC = () => {
   };
 
   return (
-    <section id="contact-section" className="py-20 bg-stone-50 border-b border-stone-200 px-4 sm:px-8">
+    <section id="contact-section" className="py-20 bg-stone-50 border-b border-stone-200 px-4 sm:px-8 overflow-hidden">
       <div className="max-w-7xl mx-auto">
-        <div className="grid grid-cols-1 lg:grid-cols-2 gap-12 lg:gap-16">
+        <div className="grid grid-cols-1 lg:grid-cols-2 gap-12 lg:gap-16" style={{ perspective: '1200px' }}>
           {/* Left Column: Direct Info */}
-          <div>
+          <motion.div
+            initial={{ opacity: 0, x: -24 }}
+            whileInView={{ opacity: 1, x: 0 }}
+            viewport={{ once: true, amount: 'some' }}
+            transition={{ duration: 0.6, ease: EASE_OUT }}
+          >
             <div className="text-[11px] font-bold tracking-[0.2em] text-amber-700 uppercase mb-2">
               GET IN TOUCH
             </div>
-            <h2 className="text-3xl sm:text-4xl font-bold text-slate-950 font-serif-luxury tracking-tight mb-4">
-              Connect with a Senior Private Advisor
-            </h2>
+            <WordBlurReveal
+              as="h2"
+              text="Connect with a Senior Private Advisor"
+              className="text-3xl sm:text-4xl font-bold text-slate-950 font-serif-luxury tracking-tight mb-4"
+            />
             <p className="text-xs sm:text-sm text-slate-600 leading-relaxed mb-8">
               Whether you are acquiring a flagship architectural residence, listing prime acreage, or seeking confidential portfolio advisory, our team is at your disposal.
             </p>
@@ -75,10 +84,16 @@ export const ContactSection: React.FC = () => {
                 </div>
               </div>
             </div>
-          </div>
+          </motion.div>
 
-          {/* Right Column: Contact Form */}
-          <div className="bg-white rounded-2xl p-6 sm:p-8 border border-stone-200 shadow-xl">
+          {/* Right Column: 3D Contact Form */}
+          <motion.div
+            initial={{ opacity: 0, rotateY: -10, x: 24 }}
+            whileInView={{ opacity: 1, rotateY: 0, x: 0 }}
+            viewport={{ once: true, amount: 'some' }}
+            transition={{ duration: 0.68, ease: EASE_GLIDE }}
+            className="bg-white rounded-2xl p-6 sm:p-8 border border-stone-200 shadow-xl"
+          >
             {submitted ? (
               <div className="text-center py-12 space-y-4">
                 <div className="w-14 h-14 bg-emerald-50 text-emerald-600 rounded-full flex items-center justify-center mx-auto">
@@ -183,7 +198,7 @@ export const ContactSection: React.FC = () => {
                 </button>
               </form>
             )}
-          </div>
+          </motion.div>
         </div>
       </div>
     </section>

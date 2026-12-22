@@ -14,6 +14,7 @@ import {
 import type { Property } from '../types';
 import { useAuth } from '../context/AuthContext';
 import { formatPropertyPrice } from '../lib/format';
+import { TiltCard3D } from './motion/CoastalMotion';
 
 interface PropertyCardProps {
   property: Property;
@@ -44,10 +45,11 @@ export const PropertyCard: React.FC<PropertyCardProps> = ({
     : 'https://images.unsplash.com/photo-1600585154340-be6161a56a0c?auto=format&fit=crop&w=1000&q=80';
 
   return (
-    <div 
-      id={`property-card-${property.id}`}
-      className="bg-white rounded-xl overflow-hidden border border-stone-200 shadow-xs hover:shadow-xl transition-all duration-300 flex flex-col group"
-    >
+    <TiltCard3D maxTilt={5}>
+      <div
+        id={`property-card-${property.id}`}
+        className="bg-white rounded-xl overflow-hidden border border-stone-200 shadow-xs hover:shadow-2xl transition-shadow duration-300 flex flex-col group h-full"
+      >
       {/* Property Image Container */}
       <div className="relative w-full h-56 bg-stone-100 overflow-hidden cursor-pointer" onClick={() => onSelect(property)}>
         <img
@@ -208,6 +210,7 @@ export const PropertyCard: React.FC<PropertyCardProps> = ({
           )}
         </div>
       </div>
-    </div>
+      </div>
+    </TiltCard3D>
   );
 };

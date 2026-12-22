@@ -1,7 +1,9 @@
 import React from 'react';
+import { motion } from 'motion/react';
 import { Search } from 'lucide-react';
 import type { Property } from '../types';
 import { PropertyCard } from './PropertyCard';
+import { EASE_BACK } from './motion/CoastalMotion';
 
 interface PropertyGridProps {
   properties: Property[];
@@ -60,17 +62,25 @@ export const PropertyGrid: React.FC<PropertyGridProps> = ({
 
   return (
     <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
-      {properties.map((property) => (
-        <PropertyCard
+      {properties.map((property, idx) => (
+        <motion.div
           key={property.id}
-          property={property}
-          onSelect={onSelect}
-          onBookViewing={onBookViewing}
-          onEdit={onEditProperty}
-          onDelete={onDeleteProperty}
-          isFavorite={favorites.includes(property.id)}
-          onToggleFavorite={onToggleFavorite}
-        />
+          initial={{ opacity: 0, y: 28, rotate: idx % 2 === 0 ? -1.8 : 1.8 }}
+          whileInView={{ opacity: 1, y: 0, rotate: 0 }}
+          viewport={{ once: true, amount: 'some' }}
+          transition={{ duration: 0.56, delay: (idx % 4) * 0.07, ease: EASE_BACK }}
+          className="h-full"
+        >
+          <PropertyCard
+            property={property}
+            onSelect={onSelect}
+            onBookViewing={onBookViewing}
+            onEdit={onEditProperty}
+            onDelete={onDeleteProperty}
+            isFavorite={favorites.includes(property.id)}
+            onToggleFavorite={onToggleFavorite}
+          />
+        </motion.div>
       ))}
     </div>
   );
