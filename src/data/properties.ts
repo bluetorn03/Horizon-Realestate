@@ -4,7 +4,7 @@ import type { Property } from '../types';
  * Bump this whenever the curated catalog below changes materially.
  * Listings from older generations are ignored so the app never shows stale demo data.
  */
-export const CATALOG_VERSION = 2;
+export const CATALOG_VERSION = 3;
 
 export type SeedProperty = Omit<Property, 'id' | 'createdAt' | 'catalogVersion'>;
 
@@ -251,7 +251,7 @@ export const INITIAL_PROPERTIES: SeedProperty[] = [
     yearBuilt: 2022,
     images: [
       'https://images.unsplash.com/photo-1522708323590-d24dbb6b0267?auto=format&fit=crop&w=1400&q=80',
-      'https://images.unsplash.com/photo-1502005229762-ee15247494dd?auto=format&fit=crop&w=1400&q=80',
+      'https://images.unsplash.com/photo-1512918728675-ed5a9ecdebfd?auto=format&fit=crop&w=1400&q=80',
       'https://images.unsplash.com/photo-1493809842364-78817add7ffb?auto=format&fit=crop&w=1400&q=80',
     ],
     featured: false,

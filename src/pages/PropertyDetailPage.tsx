@@ -115,10 +115,14 @@ export const PropertyDetailPage: React.FC = () => {
     .filter((p) => p.id !== property.id && p.category === property.category)
     .slice(0, 4);
 
-  const handleShare = () => {
-    navigator.clipboard.writeText(window.location.href);
-    setCopied(true);
-    setTimeout(() => setCopied(false), 3000);
+  const handleShare = async () => {
+    try {
+      await navigator.clipboard.writeText(window.location.href);
+      setCopied(true);
+      setTimeout(() => setCopied(false), 3000);
+    } catch {
+      // Clipboard API may be unavailable or denied in restricted contexts
+    }
   };
 
   const specs = [
