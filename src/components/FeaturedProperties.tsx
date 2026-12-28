@@ -1,7 +1,9 @@
 import React, { useState } from 'react';
+import { motion } from 'motion/react';
 import { ArrowRight, Search, SlidersHorizontal, Plus, RefreshCw } from 'lucide-react';
-import type { Property, PropertyFilterState, PropertyCategory } from '../types';
+import type { Property, PropertyFilterState } from '../types';
 import { PropertyCard } from './PropertyCard';
+import { EASE_BACK, WordBlurReveal } from './motion/CoastalMotion';
 
 interface FeaturedPropertiesProps {
   eyebrow?: string;
@@ -56,9 +58,11 @@ export const FeaturedProperties: React.FC<FeaturedPropertiesProps> = ({
             <div className="text-[11px] font-bold tracking-[0.2em] text-amber-700 uppercase mb-1.5">
               {eyebrow}
             </div>
-            <h2 className="text-2xl sm:text-3xl lg:text-4xl font-bold text-slate-950 font-serif-luxury tracking-tight">
-              {title}
-            </h2>
+            <WordBlurReveal
+              as="h2"
+              text={title}
+              className="text-2xl sm:text-3xl lg:text-4xl font-bold text-slate-950 font-serif-luxury tracking-tight"
+            />
           </div>
 
           <div className="flex items-center gap-3">
@@ -233,17 +237,26 @@ export const FeaturedProperties: React.FC<FeaturedPropertiesProps> = ({
           </div>
         ) : (
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
-            {properties.map((property) => (
-              <PropertyCard
+            {properties.map((property, idx) => (
+              <motion.div
                 key={property.id}
-                property={property}
-                onSelect={onSelectProperty}
-                onBookViewing={onBookViewing}
-                onEdit={onEditProperty}
-                onDelete={onDeleteProperty}
-                isFavorite={favorites.includes(property.id)}
-                onToggleFavorite={onToggleFavorite}
-              />
+                layout
+                initial={{ opacity: 0, y: 26, rotate: idx % 2 === 0 ? -1.8 : 1.8 }}
+                whileInView={{ opacity: 1, y: 0, rotate: 0 }}
+                viewport={{ once: true, amount: 'some' }}
+                transition={{ duration: 0.52, delay: (idx % 4) * 0.06, ease: EASE_BACK }}
+                className="h-full"
+              >
+                <PropertyCard
+                  property={property}
+                  onSelect={onSelectProperty}
+                  onBookViewing={onBookViewing}
+                  onEdit={onEditProperty}
+                  onDelete={onDeleteProperty}
+                  isFavorite={favorites.includes(property.id)}
+                  onToggleFavorite={onToggleFavorite}
+                />
+              </motion.div>
             ))}
           </div>
         )}

@@ -1,6 +1,8 @@
-import React, { useState } from 'react';
+import React, { useRef, useState } from 'react';
+import { motion, useScroll, useSpring, useTransform } from 'motion/react';
 import { Search, ChevronDown, ArrowRight, Home, Key, Building } from 'lucide-react';
-import type { PropertyFilterState, ListingType, PropertyCategory } from '../types';
+import type { PropertyFilterState, ListingType } from '../types';
+import { EASE_BACK, EASE_OUT } from './motion/CoastalMotion';
 
 interface HeroSectionProps {
   filters: PropertyFilterState;
@@ -20,6 +22,16 @@ export const HeroSection: React.FC<HeroSectionProps> = ({
   locationsList,
 }) => {
   const [activeTab, setActiveTab] = useState<ListingType | 'all'>('sale');
+  const sectionRef = useRef<HTMLElement>(null);
+  const { scrollYProgress } = useScroll({
+    target: sectionRef,
+    offset: ['start start', 'end start'],
+  });
+  const smooth = useSpring(scrollYProgress, { stiffness: 100, damping: 26, restDelta: 0.001 });
+  const bgY = useTransform(smooth, [0, 1], ['0%', '20%']);
+  const bgScale = useTransform(smooth, [0, 1], [1.05, 1.2]);
+  const copyY = useTransform(smooth, [0, 1], [0, -36]);
+  const copyOpacity = useTransform(smooth, [0, 0.8], [1, 0.15]);
 
   const handleTabChange = (type: ListingType | 'all') => {
     setActiveTab(type);
@@ -32,62 +44,103 @@ export const HeroSection: React.FC<HeroSectionProps> = ({
   };
 
   return (
-    <section id="hero-section" className="relative w-full min-h-[580px] lg:min-h-[640px] flex items-center justify-center bg-slate-950 overflow-hidden pb-16 pt-12">
-      {/* Background Image with Deep Gradient Overlays */}
-      <div className="absolute inset-0 z-0">
+    <section
+      ref={sectionRef}
+      id="hero-section"
+      className="relative w-full min-h-[600px] lg:min-h-[660px] flex items-center justify-center bg-slate-950 overflow-hidden pb-16 pt-12"
+    >
+      {/* Background Image with Scroll Counter-Zoom Parallax */}
+      <motion.div
+        style={{ y: bgY, scale: bgScale }}
+        className="absolute inset-0 z-0 will-change-transform"
+      >
         <img
           src="https://images.unsplash.com/photo-1600596542815-ffad4c1539a9?auto=format&fit=crop&w=2000&q=85"
           alt="Luxury Architecture Dream Home"
-          className="w-full h-full object-cover object-center transform scale-105 transition-transform duration-1000 brightness-[0.7] contrast-[1.05]"
+          className="w-full h-full object-cover object-center brightness-[0.7] contrast-[1.05]"
           referrerPolicy="no-referrer"
         />
-        {/* Cinematic dark luxury gradient overlay */}
         <div className="absolute inset-0 bg-gradient-to-r from-slate-950/90 via-slate-950/65 to-slate-950/40" />
         <div className="absolute inset-0 bg-gradient-to-t from-slate-950 via-transparent to-slate-950/40" />
-      </div>
+      </motion.div>
 
       <div className="relative z-10 max-w-7xl mx-auto px-4 sm:px-8 w-full flex flex-col justify-center">
         {/* Hero Header Content */}
-        <div className="max-w-2xl text-left mb-8 md:mb-12">
-          {/* Eyebrow badge matching reference */}
-          <div className="inline-flex items-center gap-2 mb-3">
+        <motion.div style={{ y: copyY, opacity: copyOpacity }} className="max-w-2xl text-left mb-8 md:mb-12">
+          <motion.div
+            initial={{ opacity: 0, x: -16 }}
+            animate={{ opacity: 1, x: 0 }}
+            transition={{ duration: 0.5, ease: EASE_OUT }}
+            className="inline-flex items-center gap-2 mb-3"
+          >
             <span className="w-2 h-2 rounded-full bg-amber-500 ring-4 ring-amber-500/20"></span>
             <span className="w-6 h-[1.5px] bg-amber-500/60"></span>
             <span className="text-[11px] sm:text-xs tracking-[0.2em] font-bold text-amber-400 uppercase">
               WELCOME TO HORIZON ESTATES
             </span>
-          </div>
+          </motion.div>
 
           <h1 className="text-4xl sm:text-5xl lg:text-6xl font-bold tracking-tight text-white leading-tight font-serif-luxury drop-shadow-md">
-            FIND YOUR <span className="text-[#d8a853] font-serif-luxury">DREAM HOME</span>
+            <motion.span
+              initial={{ opacity: 0, y: 20, filter: 'blur(6px)' }}
+              animate={{ opacity: 1, y: 0, filter: 'blur(0px)' }}
+              transition={{ duration: 0.6, delay: 0.12, ease: EASE_OUT }}
+              className="inline-block mr-3"
+            >
+              FIND YOUR
+            </motion.span>
+            <motion.span
+              initial={{ opacity: 0, y: 22, filter: 'blur(8px)' }}
+              animate={{ opacity: 1, y: 0, filter: 'blur(0px)' }}
+              transition={{ duration: 0.68, delay: 0.24, ease: EASE_OUT }}
+              className="inline-block text-[#d8a853] font-serif-luxury"
+            >
+              DREAM HOME
+            </motion.span>
           </h1>
 
-          <p className="mt-4 text-slate-200 text-sm sm:text-base leading-relaxed max-w-xl font-light">
+          <motion.p
+            initial={{ opacity: 0, y: 14 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ duration: 0.55, delay: 0.36, ease: EASE_OUT }}
+            className="mt-4 text-slate-200 text-sm sm:text-base leading-relaxed max-w-xl font-light"
+          >
             Discover premium properties in prime locations. Luxury living. Exceptional Investments.
-          </p>
+          </motion.p>
 
-          {/* Call to action buttons matching reference */}
+          {/* Call to action buttons with coastal-cards clip-path wipe */}
           <div className="mt-6 flex flex-wrap items-center gap-4">
-            <button
+            <motion.button
               id="hero-explore-btn"
               onClick={onExploreClick}
-              className="inline-flex items-center gap-2 bg-[#d8a853] hover:bg-[#c9973e] text-slate-950 font-bold text-xs tracking-wider uppercase px-6 py-3.5 rounded-md shadow-lg hover:shadow-amber-500/20 transition-all transform hover:-translate-y-0.5"
+              initial={{ opacity: 0, clipPath: 'inset(0 0 0 100% round 6px)' }}
+              animate={{ opacity: 1, clipPath: 'inset(0 0 0 0% round 6px)' }}
+              transition={{ duration: 0.58, delay: 0.44, ease: EASE_OUT }}
+              className="inline-flex items-center gap-2 bg-[#d8a853] hover:bg-[#c9973e] text-slate-950 font-bold text-xs tracking-wider uppercase px-6 py-3.5 rounded-md shadow-lg hover:shadow-amber-500/20 transition-all transform hover:-translate-y-0.5 cursor-pointer"
             >
               <span>EXPLORE PROPERTIES</span>
               <ArrowRight className="w-4 h-4" />
-            </button>
-            <button
+            </motion.button>
+            <motion.button
               id="hero-learn-more-btn"
               onClick={onLearnMoreClick}
-              className="inline-flex items-center gap-2 bg-transparent hover:bg-white/10 text-white font-bold text-xs tracking-wider uppercase px-6 py-3.5 rounded-md border border-white/40 hover:border-white transition-all backdrop-blur-xs"
+              initial={{ opacity: 0, y: 10 }}
+              animate={{ opacity: 1, y: 0 }}
+              transition={{ duration: 0.48, delay: 0.54, ease: EASE_OUT }}
+              className="inline-flex items-center gap-2 bg-transparent hover:bg-white/10 text-white font-bold text-xs tracking-wider uppercase px-6 py-3.5 rounded-md border border-white/40 hover:border-white transition-all backdrop-blur-xs cursor-pointer"
             >
               <span>LEARN MORE</span>
-            </button>
+            </motion.button>
           </div>
-        </div>
+        </motion.div>
 
-        {/* Floating Property Search Box matching reference */}
-        <div className="w-full bg-white/95 backdrop-blur-md rounded-xl p-4 sm:p-6 shadow-2xl border border-stone-200/80">
+        {/* Floating Property Search Box with eBack lift */}
+        <motion.div
+          initial={{ opacity: 0, y: 36, scale: 0.97 }}
+          animate={{ opacity: 1, y: 0, scale: 1 }}
+          transition={{ duration: 0.65, delay: 0.42, ease: EASE_BACK }}
+          className="w-full bg-white/95 backdrop-blur-md rounded-xl p-4 sm:p-6 shadow-2xl border border-stone-200/80"
+        >
           {/* Tabs: Buy / Rent / Commercial */}
           <div className="flex items-center gap-2 mb-4 border-b border-stone-200 pb-3">
             <button
@@ -239,7 +292,7 @@ export const HeroSection: React.FC<HeroSectionProps> = ({
               </button>
             </div>
           </form>
-        </div>
+        </motion.div>
       </div>
     </section>
   );
