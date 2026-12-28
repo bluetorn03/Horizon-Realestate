@@ -32,7 +32,7 @@ export const AboutPage: React.FC = () => {
         eyebrow="ABOUT HORIZON ESTATES"
         title="Building Trust, Delivering Value"
         description="A RERA-registered advisory firm helping families and investors buy, sell and manage exceptional property across India since 2014."
-        image="https://images.unsplash.com/photo-1512453979798-5ea266f8880c?auto=format&fit=crop&w=2000&q=85"
+        image="https://images.unsplash.com/photo-1512453979798-5ea266f8880c?auto=format&fit=crop&w=2000&q=85&fm=webp"
       />
 
       {/* Story with 3D Scroll Yaw Frame */}
@@ -41,7 +41,7 @@ export const AboutPage: React.FC = () => {
           <ParallaxDepthFrame yawFrom={-9} yawTo={6} tiltFrom={4} tiltTo={-2}>
             <div className="relative rounded-2xl overflow-hidden shadow-2xl">
               <img
-                src="https://images.unsplash.com/photo-1560518883-ce09059eeffa?auto=format&fit=crop&w=1200&q=80"
+                src="https://images.unsplash.com/photo-1560518883-ce09059eeffa?auto=format&fit=crop&w=1200&q=80&fm=webp"
                 alt="Horizon Estates advisory team"
                 className="w-full h-[380px] sm:h-[460px] object-cover"
                 referrerPolicy="no-referrer"

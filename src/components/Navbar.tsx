@@ -1,26 +1,28 @@
 import React, { useState } from 'react';
 import { Link, NavLink, useNavigate } from 'react-router-dom';
-import { 
-  Phone, 
-  Mail, 
-  MapPin, 
-  Heart, 
-  Plus, 
-  LogOut, 
-  Menu, 
-  X, 
-  ChevronDown, 
-  Calendar, 
-  Home, 
+import {
+  Phone,
+  Mail,
+  MapPin,
+  Heart,
+  Plus,
+  LogOut,
+  Menu,
+  X,
+  ChevronDown,
+  Calendar,
+  Home,
   Layers,
+  ShieldCheck,
   Facebook,
   Instagram,
   Linkedin,
-  Twitter
+  Twitter,
 } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
 import { useSite } from '../context/SiteContext';
-import { SITE, NAV_LINKS } from '../data/site';
+import { NAV_LINKS } from '../data/site';
+import { hasAdminAccess } from '../lib/api';
 
 const PROPERTY_MENU = [
   { label: 'All Properties', hint: 'View All', category: 'All' },
@@ -32,12 +34,16 @@ const PROPERTY_MENU = [
 
 export const Navbar: React.FC = () => {
   const { user, logout } = useAuth();
-  const { openAuth, openAddProperty, openDashboard, favorites } = useSite();
+  const { openAuth, openAddProperty, openDashboard, favorites, siteSettings } = useSite();
   const navigate = useNavigate();
 
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [userDropdownOpen, setUserDropdownOpen] = useState(false);
   const [propertiesDropdownOpen, setPropertiesDropdownOpen] = useState(false);
+
+  const brandWords = (siteSettings.siteName || 'Horizon Estates').trim().split(/\s+/);
+  const brandPrimary = (brandWords[0] || 'HORIZON').toUpperCase();
+  const brandSecondary = (brandWords.slice(1).join(' ') || 'ESTATES').toUpperCase();
 
   const goToCategory = (category: string) => {
     navigate(category === 'All' ? '/properties' : `/properties?category=${encodeURIComponent(category)}`);
@@ -58,16 +64,16 @@ export const Navbar: React.FC = () => {
           <div className="flex flex-wrap items-center justify-center md:justify-start gap-4 sm:gap-6">
             <div className="flex items-center gap-1.5 hover:text-amber-400 transition-colors">
               <MapPin className="w-3.5 h-3.5 text-amber-500 shrink-0" />
-              <span className="hidden lg:inline">{SITE.headquarters}</span>
-              <span className="lg:hidden">Mumbai · Bengaluru · Gurugram</span>
+              <span className="hidden lg:inline">{siteSettings.headquarters}</span>
+              <span className="lg:hidden">Mumbai &middot; Bengaluru &middot; Gurugram</span>
             </div>
             <div className="hidden sm:flex items-center gap-1.5 hover:text-amber-400 transition-colors">
               <Phone className="w-3.5 h-3.5 text-amber-500 shrink-0" />
-              <a href={`tel:${SITE.phone.replace(/\s/g, '')}`}>{SITE.phone}</a>
+              <a href={`tel:${siteSettings.phone.replace(/\s/g, '')}`}>{siteSettings.phone}</a>
             </div>
             <div className="hidden md:flex items-center gap-1.5 hover:text-amber-400 transition-colors">
               <Mail className="w-3.5 h-3.5 text-amber-500 shrink-0" />
-              <a href={`mailto:${SITE.email}`}>{SITE.email}</a>
+              <a href={`mailto:${siteSettings.email}`}>{siteSettings.email}</a>
             </div>
           </div>
 
@@ -108,13 +114,13 @@ export const Navbar: React.FC = () => {
             </div>
             <div>
               <span className="font-brand font-bold text-lg sm:text-xl tracking-wider text-slate-950 block leading-tight">
-                HORIZON
+                {brandPrimary}
               </span>
               <span className="text-[10px] tracking-[0.25em] text-slate-500 font-semibold uppercase block leading-none">
-                — ESTATES —
+                — {brandSecondary} —
               </span>
               <span className="text-[7.5px] tracking-wider text-amber-700 font-medium block">
-                {SITE.tagline.toUpperCase()}
+                {siteSettings.tagline.toUpperCase()}
               </span>
             </div>
           </Link>
@@ -128,7 +134,6 @@ export const Navbar: React.FC = () => {
               ABOUT US
             </NavLink>
 
-            {/* Properties Dropdown */}
             <div className="relative group">
               <button
                 id="nav-properties-dropdown-btn"
@@ -226,7 +231,7 @@ export const Navbar: React.FC = () => {
                 {userDropdownOpen && (
                   <div
                     onMouseLeave={() => setUserDropdownOpen(false)}
-                    className="absolute right-0 mt-2 w-56 bg-white rounded-xl shadow-xl border border-stone-200 py-2 z-50 animate-in fade-in duration-150"
+                    className="absolute right-0 mt-2 w-60 bg-white rounded-xl shadow-xl border border-stone-200 py-2 z-50 animate-in fade-in duration-150"
                   >
                     <div className="px-4 py-2 border-b border-stone-100">
                       <p className="text-xs font-semibold text-slate-900 truncate">
@@ -234,6 +239,18 @@ export const Navbar: React.FC = () => {
                       </p>
                       <p className="text-[11px] text-slate-500 truncate">{user.email}</p>
                     </div>
+
+                    {hasAdminAccess(user) && (
+                      <Link
+                        id="menu-admin-panel-link"
+                        to="/admin"
+                        onClick={() => setUserDropdownOpen(false)}
+                        className="mx-2 my-1.5 px-3 py-2 rounded-lg bg-[#0b1329] text-amber-400 hover:bg-slate-900 text-xs font-bold flex items-center gap-2.5"
+                      >
+                        <ShieldCheck className="w-4 h-4" />
+                        <span>Admin Control Panel</span>
+                      </Link>
+                    )}
 
                     {[
                       { id: 'menu-my-listings-btn', tab: 'listings' as const, icon: Home, label: 'My Listed Properties' },
@@ -319,6 +336,17 @@ export const Navbar: React.FC = () => {
                 {link.label.toUpperCase()}
               </NavLink>
             ))}
+
+            {user && hasAdminAccess(user) && (
+              <Link
+                to="/admin"
+                onClick={() => setMobileMenuOpen(false)}
+                className="flex items-center gap-2 py-2 text-sm font-bold text-amber-700"
+              >
+                <ShieldCheck className="w-4 h-4" />
+                <span>ADMIN CONTROL PANEL</span>
+              </Link>
+            )}
 
             <div className="py-2 border-y border-stone-100">
               <span className="text-xs font-bold text-slate-400 uppercase tracking-wider block mb-2">Browse Properties</span>

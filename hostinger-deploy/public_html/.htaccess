@@ -1,0 +1,54 @@
+Options -Indexes
+
+<IfModule mod_headers.c>
+  Header always set X-Content-Type-Options "nosniff"
+  Header always set X-Frame-Options "SAMEORIGIN"
+  Header always set Referrer-Policy "strict-origin-when-cross-origin"
+  # Required so Google Sign-In popup/FedCM window communication never breaks
+  Header always set Cross-Origin-Opener-Policy "same-origin-allow-popups"
+</IfModule>
+
+<IfModule mod_deflate.c>
+  AddOutputFilterByType DEFLATE text/html text/plain text/css application/javascript application/json image/svg+xml
+</IfModule>
+
+# Block direct HTTP access to dotfiles, SQL dumps, backups, or private config files
+<FilesMatch "^\.env|\.sql$|\.example\.php$|config\.php$|^\.git">
+  Require all denied
+</FilesMatch>
+
+<IfModule mod_expires.c>
+  ExpiresActive On
+  ExpiresByType text/css "access plus 1 year"
+  ExpiresByType application/javascript "access plus 1 year"
+  ExpiresByType image/webp "access plus 6 months"
+  ExpiresByType image/svg+xml "access plus 6 months"
+</IfModule>
+
+<IfModule mod_rewrite.c>
+  RewriteEngine On
+
+  # Redirect HTTP -> HTTPS automatically on live domains (skips localhost)
+  RewriteCond %{HTTPS} !=on
+  RewriteCond %{HTTP_HOST} !^(localhost|127\.0\.0\.1)(:\d+)?$ [NC]
+  RewriteCond %{HTTP:X-Forwarded-Proto} !https [NC]
+  RewriteRule ^ https://%{HTTP_HOST}%{REQUEST_URI} [L,R=301]
+
+  # Dynamic sitemap with all approved property slugs
+  RewriteRule ^sitemap\.xml$ /api/sitemap.php [L,QSA]
+
+  # Block private folder if accidentally uploaded inside public_html
+  RewriteRule ^horizon-private/ - [F,L]
+
+  # Let backend API and uploaded media files pass directly
+  RewriteRule ^api/ - [L]
+  RewriteRule ^uploads/ - [L]
+
+  # Existing real files/directories (assets, favicon, robots.txt)
+  RewriteCond %{REQUEST_FILENAME} -f [OR]
+  RewriteCond %{REQUEST_FILENAME} -d
+  RewriteRule ^ - [L]
+
+  # React Router SPA fallback (routes /, /admin, /properties, /:slug)
+  RewriteRule ^ /index.html [L]
+</IfModule>

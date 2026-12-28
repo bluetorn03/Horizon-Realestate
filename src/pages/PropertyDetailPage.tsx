@@ -20,20 +20,51 @@ import {
   ShieldCheck,
   Car,
   ArrowLeft,
+  Video,
+  Clock,
+  Lock,
 } from 'lucide-react';
 import type { Property } from '../types';
 import { useAuth } from '../context/AuthContext';
 import { useSite } from '../context/SiteContext';
-import { fetchPropertyById } from '../lib/firebase';
+import { fetchPropertyByKey } from '../lib/api';
 import { formatPropertyPrice } from '../lib/format';
 import { PropertyGrid } from '../components/PropertyGrid';
 import { CharRiseReveal, EASE_BACK, EASE_OUT, TiltCard3D } from '../components/motion/CoastalMotion';
 
+function toVideoEmbedUrl(url: string): string | null {
+  try {
+    const u = new URL(url);
+    if (u.hostname.includes('youtube.com')) {
+      const v = u.searchParams.get('v');
+      if (v) return `https://www.youtube.com/embed/${v}`;
+      if (u.pathname.startsWith('/shorts/')) {
+        return `https://www.youtube.com/embed/${u.pathname.split('/')[2]}`;
+      }
+      if (u.pathname.startsWith('/embed/')) return url;
+    }
+    if (u.hostname === 'youtu.be') {
+      const id = u.pathname.replace('/', '').trim();
+      if (id) return `https://www.youtube.com/embed/${id}`;
+    }
+    if (u.hostname.includes('vimeo.com')) {
+      const id = u.pathname.replace('/', '').split('/')[0];
+      if (id && /^\d+$/.test(id)) return `https://player.vimeo.com/video/${id}`;
+    }
+  } catch {
+    return null;
+  }
+  return null;
+}
+
 export const PropertyDetailPage: React.FC = () => {
-  const { id } = useParams<{ id: string }>();
+  const { id, slug } = useParams<{ id?: string; slug?: string }>();
+  const lookupKey = slug || id || '';
+
   const { user } = useAuth();
   const {
     properties,
+    myProperties,
     loading,
     favorites,
     isFavorite,
@@ -52,31 +83,41 @@ export const PropertyDetailPage: React.FC = () => {
 
   useEffect(() => {
     let active = true;
-    const fromList = properties.find((p) => p.id === id);
-    if (fromList) {
-      setProperty(fromList);
+    const fromPublic = properties.find((p) => p.slug === lookupKey || p.id === lookupKey);
+    const fromMine = myProperties.find((p) => p.slug === lookupKey || p.id === lookupKey);
+    const localHit = fromPublic || fromMine;
+
+    if (localHit) {
+      setProperty(localHit);
+      setFetching(false);
+    }
+
+    if (!lookupKey) {
+      setProperty(null);
       setFetching(false);
       return;
     }
-    if (loading) return;
 
-    setFetching(true);
-    fetchPropertyById(id || '')
+    setFetching(!localHit && loading);
+    fetchPropertyByKey(lookupKey)
       .then((found) => {
         if (active) {
-          setProperty(found);
+          setProperty(found || localHit || null);
           setFetching(false);
         }
       })
-      .catch(() => active && setFetching(false));
+      .catch(() => {
+        if (active) setFetching(false);
+      });
+
     return () => {
       active = false;
     };
-  }, [id, properties, loading]);
+  }, [lookupKey, properties, myProperties, loading]);
 
   useEffect(() => {
     setActiveImageIndex(0);
-  }, [id]);
+  }, [lookupKey]);
 
   if (fetching) {
     return (
@@ -94,7 +135,7 @@ export const PropertyDetailPage: React.FC = () => {
       <div className="max-w-3xl mx-auto px-4 sm:px-8 py-24 text-center">
         <h1 className="text-2xl font-bold text-slate-900 font-serif-luxury">Property not found</h1>
         <p className="text-sm text-slate-500 mt-3">
-          The listing you are looking for may have been sold, withdrawn or moved.
+          The listing you are looking for may have been sold, withdrawn, or is still pending admin review.
         </p>
         <Link
           to="/properties"
@@ -107,35 +148,77 @@ export const PropertyDetailPage: React.FC = () => {
     );
   }
 
-  const isOwner = !!user && property.ownerId === user.uid;
+  const isOwner = Boolean(user && property.ownerId === user.uid);
+  const isApprover = Boolean(
+    user && (user.role === 'super_admin' || user.permissions?.can_approve_properties)
+  );
+  const canEdit = (isOwner && property.status === 'approved') || isApprover;
+
   const images =
     property.images && property.images.length > 0
       ? property.images
-      : ['https://images.unsplash.com/photo-1600585154340-be6161a56a0c?auto=format&fit=crop&w=1400&q=80'];
+      : ['https://images.unsplash.com/photo-1600585154340-be6161a56a0c?auto=format&fit=crop&w=1400&q=80&fm=webp'];
+  const videos = Array.isArray(property.videos) ? property.videos : [];
 
   const similar = properties
     .filter((p) => p.id !== property.id && p.category === property.category)
     .slice(0, 4);
 
+  const shareUrl = `${window.location.origin}/${property.slug}`;
+
   const handleShare = async () => {
     try {
-      await navigator.clipboard.writeText(window.location.href);
+      await navigator.clipboard.writeText(shareUrl);
       setCopied(true);
       setTimeout(() => setCopied(false), 3000);
     } catch {
-      // Clipboard API may be unavailable or denied in restricted contexts
+      // Ignore clipboard denials
     }
   };
 
   const specs = [
-    { icon: BedDouble, label: 'Bedrooms', value: property.bedrooms > 0 ? `${property.bedrooms} Beds` : property.category === 'Plot' ? 'N/A' : 'Studio / Office' },
-    { icon: Bath, label: 'Bathrooms', value: property.bathrooms > 0 ? `${property.bathrooms} Baths` : 'N/A' },
-    { icon: Maximize2, label: 'Total Area', value: property.sqft > 0 ? `${property.sqft.toLocaleString('en-IN')} Sq Ft` : property.lotSize || 'N/A' },
-    { icon: Building, label: 'Year Built', value: property.yearBuilt ? String(property.yearBuilt) : 'Contemporary' },
+    {
+      icon: BedDouble,
+      label: 'Bedrooms',
+      value: property.bedrooms > 0 ? `${property.bedrooms} Beds` : property.category === 'Plot' ? 'N/A' : 'Studio / Office',
+    },
+    {
+      icon: Bath,
+      label: 'Bathrooms',
+      value: property.bathrooms > 0 ? `${property.bathrooms} Baths` : 'N/A',
+    },
+    {
+      icon: Maximize2,
+      label: 'Total Area',
+      value: property.sqft > 0 ? `${property.sqft.toLocaleString('en-IN')} Sq Ft` : property.lotSize || 'N/A',
+    },
+    {
+      icon: Building,
+      label: 'Year Built',
+      value: property.yearBuilt ? String(property.yearBuilt) : 'Contemporary',
+    },
   ];
 
   return (
     <div className="bg-stone-50">
+      {property.status !== 'approved' && (
+        <div className="bg-amber-50 border-b border-amber-200 px-4 sm:px-8 py-3">
+          <div className="max-w-7xl mx-auto flex items-center justify-between gap-4 text-xs text-amber-900">
+            <div className="flex items-center gap-2 font-semibold">
+              <Clock className="w-4 h-4 text-amber-700 shrink-0" />
+              <span>
+                Status: <strong className="uppercase">{property.status.replace('_', ' ')}</strong> — This preview is only visible to the owner and admins until approved.
+              </span>
+            </div>
+            {isApprover && (
+              <Link to="/admin?tab=approvals" className="underline font-bold shrink-0">
+                Review in Admin &rarr;
+              </Link>
+            )}
+          </div>
+        </div>
+      )}
+
       {/* Breadcrumb bar */}
       <div className="bg-white border-b border-stone-200">
         <div className="max-w-7xl mx-auto px-4 sm:px-8 py-3.5 flex items-center justify-between gap-4">
@@ -265,13 +348,13 @@ export const PropertyDetailPage: React.FC = () => {
               {formatPropertyPrice(property.price, property.listingType)}
               {property.listingType === 'rent' && <span className="text-xs text-slate-500 font-normal ml-1">/ Month</span>}
             </div>
-            <div className="text-xs text-slate-500 mt-0.5">
-              Property ID: #{property.id.slice(0, 8).toUpperCase()}
+            <div className="text-xs text-slate-500 mt-0.5 font-mono">
+              /{property.slug}
             </div>
           </motion.div>
         </div>
 
-        {/* Specs with staggered eBack pop */}
+        {/* Specs */}
         <div className="grid grid-cols-2 sm:grid-cols-4 gap-4 p-5 bg-white rounded-xl border border-stone-200 shadow-xs">
           {specs.map((spec, idx) => (
             <motion.div
@@ -294,7 +377,6 @@ export const PropertyDetailPage: React.FC = () => {
         </div>
 
         <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
-          {/* Main content */}
           <div className="lg:col-span-2 space-y-8">
             <div>
               <h2 className="text-lg font-bold text-slate-900 font-serif-luxury mb-3">Property Description</h2>
@@ -303,9 +385,46 @@ export const PropertyDetailPage: React.FC = () => {
               </p>
             </div>
 
+            {videos.length > 0 && (
+              <div>
+                <div className="flex items-center gap-2 mb-4">
+                  <Video className="w-5 h-5 text-amber-600" />
+                  <h2 className="text-lg font-bold text-slate-900 font-serif-luxury">
+                    Property Video Walkthroughs
+                  </h2>
+                </div>
+                <div className="grid grid-cols-1 gap-4">
+                  {videos.map((vUrl, idx) => {
+                    const embedUrl = toVideoEmbedUrl(vUrl);
+                    return (
+                      <div key={idx} className="rounded-xl overflow-hidden border border-stone-200 bg-black aspect-video shadow-sm">
+                        {embedUrl ? (
+                          <iframe
+                            src={embedUrl}
+                            title={`${property.title} Walkthrough ${idx + 1}`}
+                            className="w-full h-full"
+                            allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
+                            allowFullScreen
+                          />
+                        ) : (
+                          <video
+                            src={vUrl}
+                            controls
+                            playsInline
+                            preload="metadata"
+                            className="w-full h-full object-contain"
+                          />
+                        )}
+                      </div>
+                    );
+                  })}
+                </div>
+              </div>
+            )}
+
             {property.amenities && property.amenities.length > 0 && (
               <div>
-                <h2 className="text-lg font-bold text-slate-900 font-serif-luxury mb-4">Key Features & Amenities</h2>
+                <h2 className="text-lg font-bold text-slate-900 font-serif-luxury mb-4">Key Features &amp; Amenities</h2>
                 <div className="grid grid-cols-2 sm:grid-cols-3 gap-3">
                   {property.amenities.map((amenity, idx) => (
                     <div key={idx} className="flex items-center gap-2 p-2.5 bg-white rounded-lg border border-stone-200">
@@ -344,74 +463,82 @@ export const PropertyDetailPage: React.FC = () => {
           {/* Sidebar */}
           <div className="space-y-5">
             <TiltCard3D maxTilt={5}>
-            <div className="p-6 bg-slate-900 text-white rounded-2xl shadow-xl">
-              <div className="flex items-center gap-4 mb-5">
-                <img
-                  src={property.ownerPhoto || 'https://images.unsplash.com/photo-1560250097-0b93528c311a?auto=format&fit=crop&w=256&q=80'}
-                  alt={property.ownerName || 'Advisor'}
-                  className="w-14 h-14 rounded-full object-cover object-top border-2 border-amber-500/80"
-                  referrerPolicy="no-referrer"
-                />
-                <div>
-                  <div className="text-[11px] font-bold text-amber-400 uppercase tracking-widest">
-                    {isOwner ? 'Listed by You' : 'Designated Private Advisor'}
+              <div className="p-6 bg-slate-900 text-white rounded-2xl shadow-xl">
+                <div className="flex items-center gap-4 mb-5">
+                  <img
+                    src={property.ownerPhoto || 'https://images.unsplash.com/photo-1560250097-0b93528c311a?auto=format&fit=crop&w=256&q=80&fm=webp'}
+                    alt={property.ownerName || 'Advisor'}
+                    className="w-14 h-14 rounded-full object-cover object-top border-2 border-amber-500/80"
+                    referrerPolicy="no-referrer"
+                  />
+                  <div>
+                    <div className="text-[11px] font-bold text-amber-400 uppercase tracking-widest">
+                      {isOwner ? 'Listed by You' : 'Designated Private Advisor'}
+                    </div>
+                    <h3 className="text-base font-bold text-white mt-0.5">
+                      {property.ownerName || 'Horizon Premier Advisor'}
+                    </h3>
                   </div>
-                  <h3 className="text-base font-bold text-white mt-0.5">
-                    {property.ownerName || 'Horizon Premier Advisor'}
-                  </h3>
                 </div>
-              </div>
 
-              <div className="space-y-2 text-xs text-slate-300 mb-5">
-                {property.ownerEmail && (
-                  <div className="flex items-center gap-2">
-                    <Mail className="w-3.5 h-3.5 text-amber-400" />
-                    <span>{property.ownerEmail}</span>
-                  </div>
-                )}
-                {property.ownerPhone && (
-                  <div className="flex items-center gap-2">
-                    <Phone className="w-3.5 h-3.5 text-amber-400" />
-                    <span>{property.ownerPhone}</span>
-                  </div>
-                )}
-              </div>
+                <div className="space-y-2 text-xs text-slate-300 mb-5">
+                  {property.ownerEmail && (
+                    <div className="flex items-center gap-2">
+                      <Mail className="w-3.5 h-3.5 text-amber-400" />
+                      <span>{property.ownerEmail}</span>
+                    </div>
+                  )}
+                  {property.ownerPhone && (
+                    <div className="flex items-center gap-2">
+                      <Phone className="w-3.5 h-3.5 text-amber-400" />
+                      <span>{property.ownerPhone}</span>
+                    </div>
+                  )}
+                </div>
 
-              <button
-                id="details-book-viewing-cta"
-                onClick={() => openBookViewing(property)}
-                className="w-full bg-[#d8a853] hover:bg-[#c9973e] text-slate-950 font-bold text-xs uppercase tracking-wider px-6 py-3 rounded-lg shadow-lg flex items-center justify-center gap-2 cursor-pointer transition-transform transform hover:-translate-y-0.5"
-              >
-                <Calendar className="w-4 h-4" />
-                <span>Schedule Private Viewing</span>
-              </button>
-
-              {!user && (
                 <button
-                  onClick={openAuth}
-                  className="w-full mt-2 text-[11px] text-slate-300 hover:text-white underline"
+                  id="details-book-viewing-cta"
+                  onClick={() => openBookViewing(property)}
+                  disabled={property.status !== 'approved'}
+                  className="w-full bg-[#d8a853] hover:bg-[#c9973e] disabled:opacity-50 text-slate-950 font-bold text-xs uppercase tracking-wider px-6 py-3 rounded-lg shadow-lg flex items-center justify-center gap-2 cursor-pointer transition-transform transform hover:-translate-y-0.5"
                 >
-                  Sign in to book a viewing
+                  <Calendar className="w-4 h-4" />
+                  <span>{property.status === 'approved' ? 'Schedule Private Viewing' : 'Awaiting Approval'}</span>
                 </button>
-              )}
-            </div>
+
+                {!user && (
+                  <button
+                    onClick={openAuth}
+                    className="w-full mt-2 text-[11px] text-slate-300 hover:text-white underline"
+                  >
+                    Sign in to book a viewing
+                  </button>
+                )}
+              </div>
             </TiltCard3D>
 
-            {isOwner && (
+            {(isOwner || isApprover) && (
               <div className="p-4 bg-amber-50 rounded-xl border border-amber-200 space-y-3">
                 <div className="flex items-center gap-2">
                   <ShieldCheck className="w-5 h-5 text-amber-700" />
                   <span className="text-xs font-bold text-amber-900">
-                    You are the verified owner of this listing.
+                    {isApprover ? 'Admin / Owner Controls' : 'You are the owner of this listing.'}
                   </span>
                 </div>
+                {!canEdit && (
+                  <p className="text-[11px] text-amber-800 flex items-center gap-1.5">
+                    <Lock className="w-3.5 h-3.5 shrink-0" />
+                    <span>Editing locks automatically until Admin approves your property.</span>
+                  </p>
+                )}
                 <div className="flex items-center gap-2">
                   <button
                     id="details-edit-prop-btn"
-                    onClick={() => openEditProperty(property)}
-                    className="flex-1 px-4 py-2 bg-white border border-amber-300 text-amber-900 rounded-lg text-xs font-bold hover:bg-amber-100 flex items-center justify-center gap-1.5"
+                    disabled={!canEdit}
+                    onClick={() => canEdit && openEditProperty(property)}
+                    className="flex-1 px-4 py-2 bg-white border border-amber-300 text-amber-900 rounded-lg text-xs font-bold hover:bg-amber-100 disabled:opacity-50 disabled:cursor-not-allowed flex items-center justify-center gap-1.5"
                   >
-                    <Edit className="w-3.5 h-3.5" />
+                    {canEdit ? <Edit className="w-3.5 h-3.5" /> : <Lock className="w-3.5 h-3.5" />}
                     <span>Edit Listing</span>
                   </button>
                   <button

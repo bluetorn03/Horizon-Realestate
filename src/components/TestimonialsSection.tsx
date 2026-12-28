@@ -1,10 +1,12 @@
 import React from 'react';
 import { motion } from 'motion/react';
 import { Star } from 'lucide-react';
-import { TESTIMONIALS } from '../data/site';
+import { useSite } from '../context/SiteContext';
 import { EASE_BACK, TiltCard3D, WordBlurReveal } from './motion/CoastalMotion';
 
 export const TestimonialsSection: React.FC = () => {
+  const { testimonials } = useSite();
+
   return (
     <section id="testimonials-section" className="py-20 bg-stone-50 border-b border-stone-200 px-4 sm:px-8 overflow-hidden">
       <div className="max-w-7xl mx-auto">
@@ -25,7 +27,7 @@ export const TestimonialsSection: React.FC = () => {
         </div>
 
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
-          {TESTIMONIALS.map((item, idx) => (
+          {testimonials.map((item, idx) => (
             <motion.div
               key={item.id}
               initial={{ opacity: 0, y: 30, rotate: idx % 2 === 0 ? -3.5 : 3.5 }}

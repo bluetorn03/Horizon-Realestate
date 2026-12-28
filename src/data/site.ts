@@ -1,3 +1,5 @@
+import type { StatItem, TestimonialItem, AdvisorItem, InsightItem, FaqItem } from '../types';
+
 export const SITE = {
   name: 'Horizon Estates',
   tagline: 'Find Your New Horizon',
@@ -43,7 +45,7 @@ export const OFFICES = [
   },
 ];
 
-export const STATS = [
+export const STATS: StatItem[] = [
   { id: 'stat-properties-sale', icon: 'Home', value: '150+', label: 'Properties for Sale' },
   { id: 'stat-properties-rent', icon: 'Key', value: '250+', label: 'Properties for Rent' },
   { id: 'stat-happy-clients', icon: 'Users', value: '1200+', label: 'Happy Clients' },
@@ -57,7 +59,7 @@ export const TRUST_BADGES = [
   { id: 'trust-badge-trusted-secure', icon: 'ShieldCheck', title: 'Trusted & Secure', description: 'Legally vetted titles and secure escrow settlements.' },
 ];
 
-export const TESTIMONIALS = [
+export const TESTIMONIALS: TestimonialItem[] = [
   {
     id: 'test-1',
     rating: 5,
@@ -65,7 +67,7 @@ export const TESTIMONIALS = [
       '"Horizon Estates handled our Worli purchase end to end. The title diligence and negotiation were flawless — we closed in under five weeks."',
     author: 'Aarav Mehta',
     role: 'Home Buyer, Mumbai',
-    avatar: 'https://images.unsplash.com/photo-1544005313-94ddf0286df2?auto=format&fit=crop&w=256&q=80',
+    avatar: 'https://images.unsplash.com/photo-1544005313-94ddf0286df2?auto=format&fit=crop&w=256&q=80&fm=webp',
   },
   {
     id: 'test-2',
@@ -74,7 +76,7 @@ export const TESTIMONIALS = [
       '"Their advisors understood the commercial market better than anyone we spoke to. Our BKC floor has outperformed every projection."',
     author: 'Priya Sharma',
     role: 'Real Estate Investor, Bengaluru',
-    avatar: 'https://images.unsplash.com/photo-1573496359142-b8d87734a5a2?auto=format&fit=crop&w=256&q=80',
+    avatar: 'https://images.unsplash.com/photo-1573496359142-b8d87734a5a2?auto=format&fit=crop&w=256&q=80&fm=webp',
   },
   {
     id: 'test-3',
@@ -83,7 +85,7 @@ export const TESTIMONIALS = [
       '"As an NRI buyer I needed confidence from 8,000 km away. The virtual walkthroughs and legal briefings made the process completely transparent."',
     author: 'Ananya Iyer',
     role: 'NRI Buyer, Dubai',
-    avatar: 'https://images.unsplash.com/photo-1580489944761-15a19d654956?auto=format&fit=crop&w=256&q=80',
+    avatar: 'https://images.unsplash.com/photo-1580489944761-15a19d654956?auto=format&fit=crop&w=256&q=80&fm=webp',
   },
   {
     id: 'test-4',
@@ -92,7 +94,7 @@ export const TESTIMONIALS = [
       '"I listed my Lonavala plot through Horizon and it sold at asking price within three weeks, with a clean escrow settlement."',
     author: 'Rohan Kulkarni',
     role: 'Land Owner, Pune',
-    avatar: 'https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?auto=format&fit=crop&w=256&q=80',
+    avatar: 'https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?auto=format&fit=crop&w=256&q=80&fm=webp',
   },
 ];
 
@@ -153,7 +155,7 @@ export const MILESTONES = [
   { year: '2026', title: '1,200+ Families Served', desc: 'Horizon Estates now advises clients across eight cities with a RERA-registered team of specialists.' },
 ];
 
-export const AGENTS = [
+export const AGENTS: AdvisorItem[] = [
   {
     name: 'Rajesh Khanna',
     role: 'Founder & Managing Director',
@@ -162,7 +164,7 @@ export const AGENTS = [
     rera: 'MahaRERA A51900012345',
     phone: '+91 98200 41122',
     email: 'rajesh@horizonestates.in',
-    photo: 'https://images.unsplash.com/photo-1560250097-0b93528c311a?auto=format&fit=crop&w=400&q=80',
+    photo: 'https://images.unsplash.com/photo-1560250097-0b93528c311a?auto=format&fit=crop&w=400&q=80&fm=webp',
   },
   {
     name: 'Meera Nair',
@@ -172,7 +174,7 @@ export const AGENTS = [
     rera: 'MahaRERA A51900023456',
     phone: '+91 98200 41133',
     email: 'meera@horizonestates.in',
-    photo: 'https://images.unsplash.com/photo-1573496359142-b8d87734a5a2?auto=format&fit=crop&w=400&q=80',
+    photo: 'https://images.unsplash.com/photo-1573496359142-b8d87734a5a2?auto=format&fit=crop&w=400&q=80&fm=webp',
   },
   {
     name: 'Vikram Rathore',
@@ -182,7 +184,7 @@ export const AGENTS = [
     rera: 'MahaRERA A51900034567',
     phone: '+91 98200 41144',
     email: 'vikram@horizonestates.in',
-    photo: 'https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?auto=format&fit=crop&w=400&q=80',
+    photo: 'https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?auto=format&fit=crop&w=400&q=80&fm=webp',
   },
   {
     name: 'Sanya Kapoor',
@@ -192,7 +194,7 @@ export const AGENTS = [
     rera: 'MahaRERA A51900045678',
     phone: '+91 98200 41155',
     email: 'sanya@horizonestates.in',
-    photo: 'https://images.unsplash.com/photo-1580489944761-15a19d654956?auto=format&fit=crop&w=400&q=80',
+    photo: 'https://images.unsplash.com/photo-1580489944761-15a19d654956?auto=format&fit=crop&w=400&q=80&fm=webp',
   },
   {
     name: 'Arjun Deshpande',
@@ -202,7 +204,7 @@ export const AGENTS = [
     rera: 'MahaRERA A51900056789',
     phone: '+91 98200 41166',
     email: 'arjun@horizonestates.in',
-    photo: 'https://images.unsplash.com/photo-1519085360753-af0119f7cbe7?auto=format&fit=crop&w=400&q=80',
+    photo: 'https://images.unsplash.com/photo-1519085360753-af0119f7cbe7?auto=format&fit=crop&w=400&q=80&fm=webp',
   },
   {
     name: 'Neha Reddy',
@@ -212,11 +214,11 @@ export const AGENTS = [
     rera: 'MahaRERA A51900067890',
     phone: '+91 98200 41177',
     email: 'neha@horizonestates.in',
-    photo: 'https://images.unsplash.com/photo-1544005313-94ddf0286df2?auto=format&fit=crop&w=400&q=80',
+    photo: 'https://images.unsplash.com/photo-1544005313-94ddf0286df2?auto=format&fit=crop&w=400&q=80&fm=webp',
   },
 ];
 
-export const INSIGHTS = [
+export const INSIGHTS: InsightItem[] = [
   {
     slug: 'mumbai-luxury-outlook-2026',
     category: 'Market Outlook',
@@ -225,7 +227,7 @@ export const INSIGHTS = [
       'Prime South Mumbai and Bandra continue to lead absorption, with sea-facing inventory under 2% vacancy. We break down pricing trends across Worli, Malabar Hill and Bandra West.',
     date: '12 February 2026',
     readTime: '6 min read',
-    image: 'https://images.unsplash.com/photo-1570168007204-dfb528c6958f?auto=format&fit=crop&w=1200&q=80',
+    image: 'https://images.unsplash.com/photo-1570168007204-dfb528c6958f?auto=format&fit=crop&w=1200&q=80&fm=webp',
   },
   {
     slug: 'nri-investment-guide',
@@ -235,7 +237,7 @@ export const INSIGHTS = [
       'From FEMA compliance and NRE/NRO funding to Power of Attorney and repatriation rules — a practical walkthrough for non-resident buyers purchasing in India.',
     date: '28 January 2026',
     readTime: '8 min read',
-    image: 'https://images.unsplash.com/photo-1521737604893-d14cc237f11d?auto=format&fit=crop&w=1200&q=80',
+    image: 'https://images.unsplash.com/photo-1521737604893-d14cc237f11d?auto=format&fit=crop&w=1200&q=80&fm=webp',
   },
   {
     slug: 'rera-homebuyer-rights',
@@ -245,7 +247,7 @@ export const INSIGHTS = [
       'Registration timelines, carpet-area definitions, escrow rules and the complaint process — what RERA actually guarantees you, and how to verify a project before you pay.',
     date: '9 January 2026',
     readTime: '5 min read',
-    image: 'https://images.unsplash.com/photo-1450101499163-c8848c66ca85?auto=format&fit=crop&w=1200&q=80',
+    image: 'https://images.unsplash.com/photo-1450101499163-c8848c66ca85?auto=format&fit=crop&w=1200&q=80&fm=webp',
   },
   {
     slug: 'grade-a-commercial-2026',
@@ -255,7 +257,7 @@ export const INSIGHTS = [
       'Global capability centres are driving record leasing in BKC, Cyber City and Outer Ring Road. We look at yields, vacancy and what it means for long-term investors.',
     date: '18 December 2025',
     readTime: '7 min read',
-    image: 'https://images.unsplash.com/photo-1486406146926-c627a92ad1ab?auto=format&fit=crop&w=1200&q=80',
+    image: 'https://images.unsplash.com/photo-1486406146926-c627a92ad1ab?auto=format&fit=crop&w=1200&q=80&fm=webp',
   },
   {
     slug: 'stamp-duty-across-states',
@@ -265,7 +267,7 @@ export const INSIGHTS = [
       'Stamp duty varies from 4% to 8% depending on the state and the buyer\u2019s profile. Here is a clear, up-to-date comparison with worked examples.',
     date: '2 December 2025',
     readTime: '6 min read',
-    image: 'https://images.unsplash.com/photo-1554224155-6726b3ff858f?auto=format&fit=crop&w=1200&q=80',
+    image: 'https://images.unsplash.com/photo-1554224155-6726b3ff858f?auto=format&fit=crop&w=1200&q=80&fm=webp',
   },
   {
     slug: 'goa-villa-premiums',
@@ -275,11 +277,11 @@ export const INSIGHTS = [
       'Beachfront scarcity, short-term rental yields and Portuguese-era architecture combine to keep Goa\u2019s villa prices climbing. We map the micro-markets from Candolim to Assagao.',
     date: '20 November 2025',
     readTime: '5 min read',
-    image: 'https://images.unsplash.com/photo-1512917774080-9991f1c4c750?auto=format&fit=crop&w=1200&q=80',
+    image: 'https://images.unsplash.com/photo-1512917774080-9991f1c4c750?auto=format&fit=crop&w=1200&q=80&fm=webp',
   },
 ];
 
-export const FAQS = [
+export const FAQS: FaqItem[] = [
   {
     q: 'Is there a charge for property viewings or consultations?',
     a: 'No. Shortlisting, guided site visits and virtual walkthroughs are complimentary for buyers and tenants. We are compensated by the seller or landlord only on a successful transaction.',
@@ -290,7 +292,7 @@ export const FAQS = [
   },
   {
     q: 'How does Horizon Estates verify a property before listing?',
-    a: 'Every listing undergoes a title search, RERA registration check, encumbrance verification and a structural condition review. The findings are shared with you in writing.',
+    a: 'Every listing undergoes a title search, RERA registration check, encumbrance verification and a structural condition review. Every owner submission is also reviewed and approved by our Admin team before going live.',
   },
   {
     q: 'What is the typical timeline from offer to registration?',
@@ -298,7 +300,7 @@ export const FAQS = [
   },
   {
     q: 'Can I list my own property, and is there a listing fee?',
-    a: 'You can list residential, land or commercial property at no upfront cost. Our advisory fee is charged only when your property is successfully sold or leased.',
+    a: 'You can submit residential, land or commercial property at no upfront cost. Once approved by our advisory team, your property goes live with its own clean link.',
   },
 ];
 

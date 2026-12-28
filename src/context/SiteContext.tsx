@@ -1,13 +1,24 @@
-import React, { createContext, useContext, useEffect, useMemo, useState } from 'react';
+import React, { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import type { Property, PropertyFilterState } from '../types';
-import { fetchAllProperties, deleteProperty } from '../lib/firebase';
+import type {
+  AdvisorItem,
+  FaqItem,
+  InsightItem,
+  MediaLimits,
+  Property,
+  PropertyFilterState,
+  SiteSettings,
+  TestimonialItem,
+} from '../types';
+import { deleteProperty, fetchAllProperties, fetchMyProperties } from '../lib/api';
 import { MAX_PRICE_FILTER } from '../lib/format';
 import { useAuth } from './AuthContext';
+import { AGENTS, FAQS, INSIGHTS, SITE, STATS, TESTIMONIALS } from '../data/site';
 import { BookViewingModal } from '../components/BookViewingModal';
 import { AddEditPropertyModal } from '../components/AddEditPropertyModal';
 import { UserDashboardModal } from '../components/UserDashboardModal';
 import { AuthModal } from '../components/AuthModal';
+import { CheckCircle2, X } from 'lucide-react';
 
 export type DashboardTab = 'listings' | 'viewings' | 'inquiries' | 'favorites';
 
@@ -22,13 +33,47 @@ const DEFAULT_FILTERS: PropertyFilterState = {
   sortBy: 'recommended',
 };
 
+const DEFAULT_MEDIA_LIMITS: MediaLimits = {
+  maxImagesPerProperty: 10,
+  maxImageSizeMb: 5,
+  maxImageBytes: 5 * 1024 * 1024,
+  webpQuality: 82,
+  maxImageDimension: 1920,
+  maxVideosPerProperty: 3,
+  maxUploadedVideosPerProperty: 2,
+  maxVideoSizeMb: 25,
+  maxVideoBytes: 25 * 1024 * 1024,
+  serverUploadLimitMb: 32,
+};
+
+const DEFAULT_SITE_SETTINGS: SiteSettings = {
+  siteName: SITE.name,
+  tagline: SITE.tagline,
+  headquarters: SITE.headquarters,
+  phone: SITE.phone,
+  tollFree: SITE.tollFree,
+  email: SITE.email,
+  hours: SITE.hours,
+  rera: SITE.rera,
+  founded: SITE.founded,
+  stats: STATS,
+};
+
 interface SiteContextValue {
   properties: Property[];
+  myProperties: Property[];
   loading: boolean;
   favorites: string[];
   filters: PropertyFilterState;
   filteredProperties: Property[];
   locationsList: string[];
+  siteSettings: SiteSettings;
+  mediaLimits: MediaLimits;
+  testimonials: TestimonialItem[];
+  advisors: AdvisorItem[];
+  insights: InsightItem[];
+  faqs: FaqItem[];
+  refreshProperties: () => Promise<void>;
   isFavorite: (propertyId: string) => boolean;
   toggleFavorite: (propertyId: string) => void;
   handleFilterChange: (filters: Partial<PropertyFilterState>) => void;
@@ -45,10 +90,11 @@ interface SiteContextValue {
 const SiteContext = createContext<SiteContextValue | undefined>(undefined);
 
 export const SiteProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
-  const { user } = useAuth();
+  const { user, bootstrap } = useAuth();
   const navigate = useNavigate();
 
   const [properties, setProperties] = useState<Property[]>([]);
+  const [myProperties, setMyProperties] = useState<Property[]>([]);
   const [loading, setLoading] = useState(true);
   const [filters, setFilters] = useState<PropertyFilterState>(DEFAULT_FILTERS);
 
@@ -61,15 +107,16 @@ export const SiteProvider: React.FC<{ children: React.ReactNode }> = ({ children
     }
   });
 
-  // Modal state
+  // Modals & submission notification state
   const [bookingProperty, setBookingProperty] = useState<Property | null>(null);
   const [propertyToEdit, setPropertyToEdit] = useState<Property | null>(null);
   const [showAddEditModal, setShowAddEditModal] = useState(false);
   const [showAuthModal, setShowAuthModal] = useState(false);
   const [showDashboardModal, setShowDashboardModal] = useState(false);
   const [dashboardTab, setDashboardTab] = useState<DashboardTab>('listings');
+  const [submissionNotice, setSubmissionNotice] = useState<{ title: string; message: string } | null>(null);
 
-  const loadProperties = async () => {
+  const loadProperties = useCallback(async () => {
     setLoading(true);
     try {
       const data = await fetchAllProperties();
@@ -79,11 +126,28 @@ export const SiteProvider: React.FC<{ children: React.ReactNode }> = ({ children
     } finally {
       setLoading(false);
     }
-  };
+  }, []);
+
+  const loadMyProperties = useCallback(async () => {
+    if (!user) {
+      setMyProperties([]);
+      return;
+    }
+    try {
+      const mine = await fetchMyProperties();
+      setMyProperties(mine);
+    } catch (err) {
+      console.error('Failed to load owner listings:', err);
+    }
+  }, [user]);
 
   useEffect(() => {
     loadProperties();
-  }, []);
+  }, [loadProperties]);
+
+  useEffect(() => {
+    loadMyProperties();
+  }, [loadMyProperties]);
 
   useEffect(() => {
     try {
@@ -92,6 +156,22 @@ export const SiteProvider: React.FC<{ children: React.ReactNode }> = ({ children
       console.error('Failed saving favorites to localStorage:', e);
     }
   }, [favorites]);
+
+  const refreshProperties = useCallback(async () => {
+    await Promise.all([loadProperties(), loadMyProperties()]);
+  }, [loadProperties, loadMyProperties]);
+
+  const siteSettings = bootstrap?.settings || DEFAULT_SITE_SETTINGS;
+  const mediaLimits = bootstrap?.mediaLimits || DEFAULT_MEDIA_LIMITS;
+  const testimonials =
+    bootstrap?.cms?.testimonials && bootstrap.cms.testimonials.length > 0
+      ? bootstrap.cms.testimonials
+      : TESTIMONIALS;
+  const advisors =
+    bootstrap?.cms?.advisors && bootstrap.cms.advisors.length > 0 ? bootstrap.cms.advisors : AGENTS;
+  const insights =
+    bootstrap?.cms?.insights && bootstrap.cms.insights.length > 0 ? bootstrap.cms.insights : INSIGHTS;
+  const faqs = bootstrap?.cms?.faqs && bootstrap.cms.faqs.length > 0 ? bootstrap.cms.faqs : FAQS;
 
   const locationsList = useMemo(() => {
     const locSet = new Set<string>();
@@ -167,7 +247,7 @@ export const SiteProvider: React.FC<{ children: React.ReactNode }> = ({ children
 
   const viewProperty = (property: Property) => {
     setShowDashboardModal(false);
-    navigate(`/properties/${property.id}`);
+    navigate(property.slug ? `/${property.slug}` : `/properties/${property.id}`);
   };
 
   const openBookViewing = (property: Property) => {
@@ -183,6 +263,10 @@ export const SiteProvider: React.FC<{ children: React.ReactNode }> = ({ children
       setShowAuthModal(true);
       return;
     }
+    if (!user.permissions?.can_list_properties) {
+      alert('Your account currently does not have property listing permissions. Please contact support.');
+      return;
+    }
     setPropertyToEdit(null);
     setShowAddEditModal(true);
   };
@@ -192,35 +276,67 @@ export const SiteProvider: React.FC<{ children: React.ReactNode }> = ({ children
       setShowAuthModal(true);
       return;
     }
+    const isApprover = user.role === 'super_admin' || Boolean(user.permissions?.can_approve_properties);
+    if (!isApprover && property.status !== 'approved') {
+      alert('Editing is locked until an administrator approves your listing.');
+      return;
+    }
     setPropertyToEdit(property);
     setShowAddEditModal(true);
   };
 
   const removeProperty = async (property: Property) => {
-    if (!user || property.ownerId !== user.uid) return;
+    const isApprover = user?.role === 'super_admin' || Boolean(user?.permissions?.can_approve_properties);
+    if (!user || (property.ownerId !== user.uid && !isApprover)) return;
     if (!window.confirm(`Are you sure you want to delete "${property.title}"? This action cannot be undone.`)) {
       return;
     }
     try {
       await deleteProperty(property.id);
       setProperties((prev) => prev.filter((p) => p.id !== property.id));
-      if (window.location.pathname === `/properties/${property.id}`) {
+      setMyProperties((prev) => prev.filter((p) => p.id !== property.id));
+      if (
+        window.location.pathname === `/${property.slug}` ||
+        window.location.pathname === `/properties/${property.id}`
+      ) {
         navigate('/properties');
       }
-    } catch (err) {
+    } catch (err: any) {
       console.error('Error deleting property:', err);
-      alert('Failed to delete property listing. Please try again.');
+      alert(err?.message || 'Failed to delete property listing. Please try again.');
     }
   };
 
-  const handlePropertySaved = (savedProp: Property, isEdit: boolean) => {
-    if (isEdit) {
-      setProperties((prev) => prev.map((p) => (p.id === savedProp.id ? savedProp : p)));
-    } else {
-      setProperties((prev) => [savedProp, ...prev]);
-    }
+  const handlePropertySaved = (savedProp: Property, isEdit: boolean, pendingApproval?: boolean, message?: string) => {
     setShowAddEditModal(false);
     setPropertyToEdit(null);
+
+    if (pendingApproval) {
+      setMyProperties((prev) => [savedProp, ...prev.filter((p) => p.id !== savedProp.id)]);
+      setSubmissionNotice({
+        title: 'Submitted for Admin Approval',
+        message:
+          message ||
+          'Aapki property admin ke paas approval ke liye pahuch gayi hai. Admin approval ke baad yeh website par live publish ho jayegi aur aapko email confirmation milega.',
+      });
+      return;
+    }
+
+    if (isEdit) {
+      setProperties((prev) => prev.map((p) => (p.id === savedProp.id ? savedProp : p)));
+      setMyProperties((prev) => prev.map((p) => (p.id === savedProp.id ? savedProp : p)));
+      setSubmissionNotice({
+        title: 'Property Listing Updated',
+        message: 'Changes have been saved and logged in the admin audit trail.',
+      });
+    } else {
+      setProperties((prev) => [savedProp, ...prev]);
+      setMyProperties((prev) => [savedProp, ...prev]);
+      setSubmissionNotice({
+        title: 'Property Published Live',
+        message: `Your listing is live at /${savedProp.slug}`,
+      });
+    }
   };
 
   const openDashboard = (tab: DashboardTab = 'listings') => {
@@ -234,11 +350,19 @@ export const SiteProvider: React.FC<{ children: React.ReactNode }> = ({ children
 
   const value: SiteContextValue = {
     properties,
+    myProperties,
     loading,
     favorites,
     filters,
     filteredProperties,
     locationsList,
+    siteSettings,
+    mediaLimits,
+    testimonials,
+    advisors,
+    insights,
+    faqs,
+    refreshProperties,
     isFavorite,
     toggleFavorite,
     handleFilterChange,
@@ -281,6 +405,7 @@ export const SiteProvider: React.FC<{ children: React.ReactNode }> = ({ children
         <UserDashboardModal
           initialTab={dashboardTab}
           properties={properties}
+          myProperties={myProperties}
           favorites={favorites}
           onClose={() => setShowDashboardModal(false)}
           onSelectProperty={viewProperty}
@@ -298,6 +423,42 @@ export const SiteProvider: React.FC<{ children: React.ReactNode }> = ({ children
       )}
 
       {showAuthModal && <AuthModal onClose={() => setShowAuthModal(false)} />}
+
+      {submissionNotice && (
+        <div className="fixed inset-0 z-50 bg-slate-950/75 backdrop-blur-xs flex items-center justify-center p-4">
+          <div className="bg-white max-w-md w-full rounded-2xl border border-stone-200 shadow-2xl p-6 text-center space-y-4 relative">
+            <button
+              onClick={() => setSubmissionNotice(null)}
+              className="absolute top-3.5 right-3.5 p-1.5 rounded-full hover:bg-stone-100 text-slate-500"
+              aria-label="Close notification"
+            >
+              <X className="w-4 h-4" />
+            </button>
+            <div className="w-14 h-14 rounded-full bg-emerald-50 text-emerald-600 flex items-center justify-center mx-auto ring-8 ring-emerald-50/70">
+              <CheckCircle2 className="w-8 h-8" />
+            </div>
+            <h3 className="text-lg font-bold font-serif-luxury text-slate-900">{submissionNotice.title}</h3>
+            <p className="text-xs sm:text-sm text-slate-600 leading-relaxed">{submissionNotice.message}</p>
+            <div className="pt-2 flex justify-center gap-2">
+              <button
+                onClick={() => {
+                  setSubmissionNotice(null);
+                  openDashboard('listings');
+                }}
+                className="px-4 py-2 bg-stone-100 hover:bg-stone-200 text-slate-800 rounded-lg text-xs font-bold"
+              >
+                My Listings
+              </button>
+              <button
+                onClick={() => setSubmissionNotice(null)}
+                className="px-5 py-2 bg-[#0b1329] hover:bg-slate-900 text-white rounded-lg text-xs font-bold"
+              >
+                Done
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
     </SiteContext.Provider>
   );
 };

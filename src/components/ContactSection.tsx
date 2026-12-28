@@ -1,30 +1,43 @@
 import React, { useState } from 'react';
 import { motion } from 'motion/react';
 import { Mail, Phone, MapPin, Send, CheckCircle2, Clock } from 'lucide-react';
-import { SITE } from '../data/site';
+import { useSite } from '../context/SiteContext';
+import { submitContactInquiry } from '../lib/api';
 import { EASE_GLIDE, EASE_OUT, WordBlurReveal } from './motion/CoastalMotion';
 
 export const ContactSection: React.FC = () => {
+  const { siteSettings } = useSite();
   const [submitted, setSubmitted] = useState(false);
+  const [submitting, setSubmitting] = useState(false);
+  const [error, setError] = useState<string | null>(null);
   const [formData, setFormData] = useState({
     name: '',
     email: '',
     phone: '',
-    interest: 'Buying Luxury Property',
+    interest: 'Buying Luxury House / Villa',
     message: '',
   });
 
-  const handleSubmit = (e: React.FormEvent) => {
+  const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!formData.name || !formData.email) return;
-    setSubmitted(true);
+    if (!formData.name || !formData.email || submitting) return;
+    setSubmitting(true);
+    setError(null);
+    try {
+      await submitContactInquiry({ ...formData, sourcePage: 'home' });
+      setSubmitted(true);
+      setFormData({ name: '', email: '', phone: '', interest: 'Buying Luxury House / Villa', message: '' });
+    } catch (err: any) {
+      setError(err?.message || 'Unable to submit your inquiry right now.');
+    } finally {
+      setSubmitting(false);
+    }
   };
 
   return (
     <section id="contact-section" className="py-20 bg-stone-50 border-b border-stone-200 px-4 sm:px-8 overflow-hidden">
       <div className="max-w-7xl mx-auto">
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-12 lg:gap-16" style={{ perspective: '1200px' }}>
-          {/* Left Column: Direct Info */}
           <motion.div
             initial={{ opacity: 0, x: -24 }}
             whileInView={{ opacity: 1, x: 0 }}
@@ -50,7 +63,7 @@ export const ContactSection: React.FC = () => {
                 </div>
                 <div>
                   <h4 className="text-xs font-bold text-slate-900 uppercase tracking-wider">Headquarters</h4>
-                  <p className="text-xs text-slate-600 mt-0.5">{SITE.headquarters}</p>
+                  <p className="text-xs text-slate-600 mt-0.5">{siteSettings.headquarters}</p>
                 </div>
               </div>
 
@@ -60,7 +73,7 @@ export const ContactSection: React.FC = () => {
                 </div>
                 <div>
                   <h4 className="text-xs font-bold text-slate-900 uppercase tracking-wider">Direct Telephone</h4>
-                  <p className="text-xs text-slate-600 mt-0.5">{SITE.phone} (Toll Free {SITE.tollFree})</p>
+                  <p className="text-xs text-slate-600 mt-0.5">{siteSettings.phone} (Toll Free {siteSettings.tollFree})</p>
                 </div>
               </div>
 
@@ -70,7 +83,7 @@ export const ContactSection: React.FC = () => {
                 </div>
                 <div>
                   <h4 className="text-xs font-bold text-slate-900 uppercase tracking-wider">Electronic Mail</h4>
-                  <p className="text-xs text-slate-600 mt-0.5">{SITE.email}</p>
+                  <p className="text-xs text-slate-600 mt-0.5">{siteSettings.email}</p>
                 </div>
               </div>
 
@@ -80,13 +93,12 @@ export const ContactSection: React.FC = () => {
                 </div>
                 <div>
                   <h4 className="text-xs font-bold text-slate-900 uppercase tracking-wider">Consultation Hours</h4>
-                  <p className="text-xs text-slate-600 mt-0.5">{SITE.hours}</p>
+                  <p className="text-xs text-slate-600 mt-0.5">{siteSettings.hours}</p>
                 </div>
               </div>
             </div>
           </motion.div>
 
-          {/* Right Column: 3D Contact Form */}
           <motion.div
             initial={{ opacity: 0, rotateY: -10, x: 24 }}
             whileInView={{ opacity: 1, rotateY: 0, x: 0 }}
@@ -101,7 +113,7 @@ export const ContactSection: React.FC = () => {
                 </div>
                 <h3 className="text-xl font-bold font-serif-luxury text-slate-900">Inquiry Received</h3>
                 <p className="text-xs text-slate-600 max-w-sm mx-auto">
-                  Thank you for contacting Horizon Estates. A designated senior luxury advisor will contact you within 2 business hours.
+                  Thank you for contacting {siteSettings.siteName}. A designated senior advisor will contact you within 2 business hours.
                 </p>
                 <button
                   onClick={() => setSubmitted(false)}
@@ -115,6 +127,12 @@ export const ContactSection: React.FC = () => {
                 <h3 className="text-lg font-bold text-slate-900 font-serif-luxury mb-2">
                   Request Private Consultation
                 </h3>
+
+                {error && (
+                  <div className="p-3 bg-rose-50 border border-rose-200 rounded-lg text-xs text-rose-700 font-medium">
+                    {error}
+                  </div>
+                )}
 
                 <div>
                   <label className="block text-[11px] font-bold uppercase text-slate-700 mb-1">
@@ -191,10 +209,11 @@ export const ContactSection: React.FC = () => {
 
                 <button
                   type="submit"
-                  className="w-full bg-[#0b1329] hover:bg-slate-900 text-white font-bold text-xs uppercase tracking-wider py-3 rounded-lg flex items-center justify-center gap-2 shadow-md transition-all cursor-pointer"
+                  disabled={submitting}
+                  className="w-full bg-[#0b1329] hover:bg-slate-900 text-white font-bold text-xs uppercase tracking-wider py-3 rounded-lg flex items-center justify-center gap-2 shadow-md transition-all cursor-pointer disabled:opacity-50"
                 >
                   <Send className="w-3.5 h-3.5 text-amber-400" />
-                  <span>Send Advisory Request</span>
+                  <span>{submitting ? 'Sending...' : 'Send Advisory Request'}</span>
                 </button>
               </form>
             )}

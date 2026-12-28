@@ -1,107 +1,127 @@
-import React, { createContext, useContext, useEffect, useState } from 'react';
-import { 
-  User, 
-  signInWithPopup, 
-  signInWithEmailAndPassword, 
-  createUserWithEmailAndPassword, 
-  signOut, 
-  updateProfile, 
-  onAuthStateChanged 
-} from 'firebase/auth';
-import { auth, googleProvider } from '../lib/firebase';
+import React, { createContext, useCallback, useContext, useEffect, useState } from 'react';
+import type { BootstrapPayload, UserProfile } from '../types';
+import {
+  apiConfirmPasswordReset,
+  apiLoginWithEmail,
+  apiLoginWithGoogle,
+  apiLogout,
+  apiRegisterWithEmail,
+  apiRequestPasswordReset,
+  apiSetupInitialAdmin,
+  apiUpdateProfile,
+  fetchBootstrap,
+} from '../lib/api';
 
 interface AuthContextType {
-  user: User | null;
+  user: UserProfile | null;
   loading: boolean;
-  signInWithGoogle: () => Promise<void>;
-  signInWithEmail: (email: string, pass: string) => Promise<void>;
-  signUpWithEmail: (email: string, pass: string, displayName: string) => Promise<void>;
+  bootstrap: BootstrapPayload | null;
+  googleClientId: string;
+  hasSuperAdmin: boolean;
+  refreshBootstrap: () => Promise<BootstrapPayload | null>;
+  setUserState: (user: UserProfile | null) => void;
+  signInWithGoogleCredential: (credential: string) => Promise<UserProfile>;
+  signInWithEmail: (email: string, pass: string) => Promise<UserProfile>;
+  signUpWithEmail: (email: string, pass: string, displayName: string, phone?: string) => Promise<UserProfile>;
+  setupInitialAdmin: (payload: {
+    setupKey: string;
+    email: string;
+    password: string;
+    displayName: string;
+  }) => Promise<UserProfile>;
+  requestPasswordReset: (email: string) => Promise<string>;
+  confirmPasswordReset: (token: string, password: string) => Promise<UserProfile>;
+  updateProfile: (payload: {
+    displayName: string;
+    phone?: string;
+    photoURL?: string;
+    currentPassword?: string;
+    newPassword?: string;
+  }) => Promise<UserProfile>;
   logout: () => Promise<void>;
-  demoLogin: (role?: 'buyer' | 'agent') => Promise<void>;
 }
 
 const AuthContext = createContext<AuthContextType | undefined>(undefined);
 
 export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
-  const [user, setUser] = useState<User | null>(null);
+  const [user, setUser] = useState<UserProfile | null>(null);
+  const [bootstrap, setBootstrap] = useState<BootstrapPayload | null>(null);
   const [loading, setLoading] = useState(true);
 
-  useEffect(() => {
-    const unsubscribe = onAuthStateChanged(auth, (currentUser) => {
-      setUser(currentUser);
+  const refreshBootstrap = useCallback(async () => {
+    try {
+      const data = await fetchBootstrap();
+      setBootstrap(data);
+      setUser(data.user || null);
+      return data;
+    } catch (err) {
+      console.error('Failed loading application bootstrap:', err);
+      return null;
+    } finally {
       setLoading(false);
-    });
-
-    return () => unsubscribe();
+    }
   }, []);
 
-  const signInWithGoogle = async () => {
-    try {
-      await signInWithPopup(auth, googleProvider);
-    } catch (error: any) {
-      console.error('Google sign-in error:', error);
-      throw error;
-    }
+  useEffect(() => {
+    refreshBootstrap();
+  }, [refreshBootstrap]);
+
+  const signInWithGoogleCredential = async (credential: string) => {
+    const loggedUser = await apiLoginWithGoogle(credential);
+    setUser(loggedUser);
+    refreshBootstrap();
+    return loggedUser;
   };
 
   const signInWithEmail = async (email: string, pass: string) => {
-    try {
-      await signInWithEmailAndPassword(auth, email, pass);
-    } catch (error: any) {
-      console.error('Email sign-in error:', error);
-      throw error;
-    }
+    const loggedUser = await apiLoginWithEmail(email, pass);
+    setUser(loggedUser);
+    return loggedUser;
   };
 
-  const signUpWithEmail = async (email: string, pass: string, displayName: string) => {
-    try {
-      const res = await createUserWithEmailAndPassword(auth, email, pass);
-      if (res.user) {
-        await updateProfile(res.user, {
-          displayName,
-          photoURL: `https://api.dicebear.com/7.x/avataaars/svg?seed=${encodeURIComponent(displayName)}`
-        });
-      }
-    } catch (error: any) {
-      console.error('Email sign-up error:', error);
-      throw error;
-    }
+  const signUpWithEmail = async (email: string, pass: string, displayName: string, phone?: string) => {
+    const createdUser = await apiRegisterWithEmail(email, pass, displayName, phone);
+    setUser(createdUser);
+    return createdUser;
+  };
+
+  const setupInitialAdmin = async (payload: {
+    setupKey: string;
+    email: string;
+    password: string;
+    displayName: string;
+  }) => {
+    const adminUser = await apiSetupInitialAdmin(payload);
+    setUser(adminUser);
+    await refreshBootstrap();
+    return adminUser;
+  };
+
+  const requestPasswordReset = async (email: string) => {
+    return await apiRequestPasswordReset(email);
+  };
+
+  const confirmPasswordReset = async (token: string, password: string) => {
+    const nextUser = await apiConfirmPasswordReset(token, password);
+    setUser(nextUser);
+    return nextUser;
+  };
+
+  const updateProfile = async (payload: {
+    displayName: string;
+    phone?: string;
+    photoURL?: string;
+    currentPassword?: string;
+    newPassword?: string;
+  }) => {
+    const nextUser = await apiUpdateProfile(payload);
+    setUser(nextUser);
+    return nextUser;
   };
 
   const logout = async () => {
-    try {
-      await signOut(auth);
-    } catch (error: any) {
-      console.error('Logout error:', error);
-      throw error;
-    }
-  };
-
-  const demoLogin = async (role: 'buyer' | 'agent' = 'buyer') => {
-    // If not using real credentials, generate a demo user or sign in with test email
-    const demoEmail = role === 'agent' ? 'agent.demo@horizonestates.in' : 'buyer.demo@horizonestates.in';
-    const demoPass = 'DemoPassword123!';
-    const demoName = role === 'agent' ? 'Vikram Rathore (Advisor)' : 'Aarav Mehta';
-
-    try {
-      await signInWithEmailAndPassword(auth, demoEmail, demoPass);
-    } catch (e) {
-      // If doesn't exist, create it
-      try {
-        const res = await createUserWithEmailAndPassword(auth, demoEmail, demoPass);
-        if (res.user) {
-          await updateProfile(res.user, {
-            displayName: demoName,
-            photoURL: role === 'agent' 
-              ? 'https://images.unsplash.com/photo-1560250097-0b93528c311a?auto=format&fit=crop&w=256&q=80'
-              : 'https://images.unsplash.com/photo-1534528741775-53994a69daeb?auto=format&fit=crop&w=256&q=80'
-          });
-        }
-      } catch (createErr) {
-        console.error('Demo user creation error:', createErr);
-        throw createErr;
-      }
-    }
+    await apiLogout();
+    setUser(null);
   };
 
   return (
@@ -109,11 +129,19 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
       value={{
         user,
         loading,
-        signInWithGoogle,
+        bootstrap,
+        googleClientId: bootstrap?.googleClientId || '',
+        hasSuperAdmin: bootstrap?.hasSuperAdmin ?? true,
+        refreshBootstrap,
+        setUserState: setUser,
+        signInWithGoogleCredential,
         signInWithEmail,
         signUpWithEmail,
+        setupInitialAdmin,
+        requestPasswordReset,
+        confirmPasswordReset,
+        updateProfile,
         logout,
-        demoLogin
       }}
     >
       {children}

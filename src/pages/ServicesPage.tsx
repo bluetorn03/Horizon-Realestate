@@ -34,7 +34,7 @@ export const ServicesPage: React.FC = () => {
         eyebrow="OUR SERVICES"
         title="Comprehensive Real Estate Solutions"
         description="From premier estate acquisition to title diligence, escrow and portfolio management — Horizon Estates delivers end-to-end advisory at every stage."
-        image="https://images.unsplash.com/photo-1497366216548-37526070297c?auto=format&fit=crop&w=2000&q=85"
+        image="https://images.unsplash.com/photo-1497366216548-37526070297c?auto=format&fit=crop&w=2000&q=85&fm=webp"
       />
 
       {/* Services 3D deck */}

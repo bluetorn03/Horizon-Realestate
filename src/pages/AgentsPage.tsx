@@ -4,9 +4,11 @@ import { Link } from 'react-router-dom';
 import { Mail, Phone, ShieldCheck, ArrowRight } from 'lucide-react';
 import { PageHero } from '../components/layout/PageHero';
 import { EASE_GLIDE, StickerBadgePop, TiltCard3D, WordBlurReveal } from '../components/motion/CoastalMotion';
-import { AGENTS } from '../data/site';
+import { useSite } from '../context/SiteContext';
 
 export const AgentsPage: React.FC = () => {
+  const { advisors } = useSite();
+
   return (
     <>
       <PageHero
@@ -14,15 +16,15 @@ export const AgentsPage: React.FC = () => {
         eyebrow="MEET THE TEAM"
         title="Advisors Who Know the Micro-Market"
         description="A RERA-registered team of residential, commercial and legal specialists — one dedicated advisor guides you from first call to registration."
-        image="https://images.unsplash.com/photo-1521737604893-d14cc237f11d?auto=format&fit=crop&w=2000&q=85"
+        image="https://images.unsplash.com/photo-1521737604893-d14cc237f11d?auto=format&fit=crop&w=2000&q=85&fm=webp"
       />
 
       <section className="py-20 bg-white px-4 sm:px-8 border-b border-stone-200 overflow-hidden">
         <div className="max-w-7xl mx-auto" style={{ perspective: '1200px' }}>
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-8">
-            {AGENTS.map((agent, idx) => (
+            {advisors.map((agent, idx) => (
               <motion.div
-                key={agent.name}
+                key={agent.id || agent.name}
                 initial={{ opacity: 0, rotateY: -20, y: 28 }}
                 whileInView={{ opacity: 1, rotateY: 0, y: 0 }}
                 viewport={{ once: true, amount: 'some' }}
