@@ -1,7 +1,7 @@
 import React from 'react';
 import { motion } from 'motion/react';
 import { Home, Key, Users, Award, type LucideIcon } from 'lucide-react';
-import { STATS } from '../data/site';
+import { useSite } from '../context/SiteContext';
 import { AnimatedCounter, EASE_BACK, EASE_OUT } from './motion/CoastalMotion';
 
 const ICONS: Record<string, LucideIcon> = {
@@ -12,11 +12,14 @@ const ICONS: Record<string, LucideIcon> = {
 };
 
 export const StatsCounter: React.FC = () => {
+  const { siteSettings } = useSite();
+  const stats = siteSettings.stats || [];
+
   return (
     <section className="bg-[#0b1329] text-white py-12 px-4 sm:px-8 border-y border-slate-800 overflow-hidden">
       <div className="max-w-7xl mx-auto">
         <div className="grid grid-cols-2 md:grid-cols-4 gap-8 md:gap-12">
-          {STATS.map((stat, idx) => {
+          {stats.map((stat, idx) => {
             const Icon = ICONS[stat.icon] ?? Home;
             return (
               <motion.div

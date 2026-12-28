@@ -6,3 +6,17 @@ coverage/
 *.log
 .env*
 !.env.example
+**/horizon-private/config.php
+!**/horizon-private/config.example.php
+hostinger-deploy/public_html/uploads/**
+!hostinger-deploy/public_html/uploads/
+!hostinger-deploy/public_html/uploads/.htaccess
+!hostinger-deploy/public_html/uploads/.gitkeep
+!hostinger-deploy/public_html/uploads/properties/
+!hostinger-deploy/public_html/uploads/properties/.gitkeep
+!hostinger-deploy/public_html/uploads/videos/
+!hostinger-deploy/public_html/uploads/videos/.gitkeep
+backend/public_html/uploads/properties/*
+!backend/public_html/uploads/properties/.gitkeep
+backend/public_html/uploads/videos/*
+!backend/public_html/uploads/videos/.gitkeep

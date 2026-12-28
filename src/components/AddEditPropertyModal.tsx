@@ -1,27 +1,24 @@
-import React, { useState, useEffect } from 'react';
-import { 
-  X, 
-  Plus, 
-  Building, 
-  Home, 
-  MapPin, 
-  DollarSign, 
-  Check, 
-  Image as ImageIcon, 
-  Layers, 
-  Sparkles,
-  Lock
+import React, { useState } from 'react';
+import {
+  X,
+  Plus,
+  Building,
+  Check,
+  Lock,
+  ShieldCheck,
 } from 'lucide-react';
 import confetti from 'canvas-confetti';
 import type { Property, PropertyCategory, ListingType } from '../types';
 import { useAuth } from '../context/AuthContext';
-import { createProperty, updateProperty } from '../lib/firebase';
+import { useSite } from '../context/SiteContext';
+import { createProperty, updateProperty } from '../lib/api';
+import { MediaUploadZone } from './MediaUploadZone';
 
 interface AddEditPropertyModalProps {
   propertyToEdit?: Property | null;
   onClose: () => void;
   onOpenAuth: () => void;
-  onSuccess: (property: Property, isEdit: boolean) => void;
+  onSuccess: (property: Property, isEdit: boolean, pendingApproval?: boolean, message?: string) => void;
 }
 
 export const AddEditPropertyModal: React.FC<AddEditPropertyModalProps> = ({
@@ -31,10 +28,14 @@ export const AddEditPropertyModal: React.FC<AddEditPropertyModalProps> = ({
   onSuccess,
 }) => {
   const { user } = useAuth();
+  const { mediaLimits } = useSite();
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
-  // Form states
+  const isApprover = Boolean(
+    user && (user.role === 'super_admin' || user.permissions?.can_approve_properties)
+  );
+
   const [title, setTitle] = useState(propertyToEdit?.title || '');
   const [description, setDescription] = useState(propertyToEdit?.description || '');
   const [price, setPrice] = useState<number | string>(propertyToEdit?.price || '');
@@ -45,16 +46,17 @@ export const AddEditPropertyModal: React.FC<AddEditPropertyModalProps> = ({
   const [city, setCity] = useState(propertyToEdit?.city || '');
   const [state, setState] = useState(propertyToEdit?.state || '');
   const [zipCode, setZipCode] = useState(propertyToEdit?.zipCode || '');
+  const [ownerPhone, setOwnerPhone] = useState(propertyToEdit?.ownerPhone || user?.phone || '+91 98200 41122');
   const [bedrooms, setBedrooms] = useState<number | string>(propertyToEdit?.bedrooms ?? 3);
   const [bathrooms, setBathrooms] = useState<number | string>(propertyToEdit?.bathrooms ?? 2);
   const [sqft, setSqft] = useState<number | string>(propertyToEdit?.sqft ?? 2400);
   const [lotSize, setLotSize] = useState(propertyToEdit?.lotSize || '');
-  const [yearBuilt, setYearBuilt] = useState<number | string>(propertyToEdit?.yearBuilt ?? 2023);
-  const [imageUrl, setImageUrl] = useState(propertyToEdit?.images?.[0] || '');
-  const [additionalImages, setAdditionalImages] = useState<string[]>(propertyToEdit?.images?.slice(1) || []);
-  const [newImageInput, setNewImageInput] = useState('');
-  
-  // Amenities list
+  const [yearBuilt, setYearBuilt] = useState<number | string>(propertyToEdit?.yearBuilt ?? 2024);
+  const [images, setImages] = useState<string[]>(propertyToEdit?.images || []);
+  const [videos, setVideos] = useState<string[]>(propertyToEdit?.videos || []);
+  const [autoApprove, setAutoApprove] = useState<boolean>(isApprover);
+  const [featured, setFeatured] = useState<boolean>(Boolean(propertyToEdit?.featured));
+
   const availableAmenities = [
     'Private Pool',
     'Smart Home System',
@@ -69,40 +71,17 @@ export const AddEditPropertyModal: React.FC<AddEditPropertyModalProps> = ({
     '24/7 Concierge',
     'Fitness Studio',
     'Zen Garden',
-    'High-Speed Fiber'
+    'High-Speed Fiber',
   ];
 
   const [selectedAmenities, setSelectedAmenities] = useState<string[]>(
     propertyToEdit?.amenities || ['Smart Home System', 'Central AC & Heating', 'Garage / Reserved Parking']
   );
 
-  // Preset luxury architectural images for convenience
-  const luxuryPresets = [
-    { label: 'Modern House', url: 'https://images.unsplash.com/photo-1600585154340-be6161a56a0c?auto=format&fit=crop&w=1200&q=80' },
-    { label: 'Luxury Villa', url: 'https://images.unsplash.com/photo-1613490493576-7fde63acd811?auto=format&fit=crop&w=1200&q=80' },
-    { label: 'Highrise Penthouse', url: 'https://images.unsplash.com/photo-1545324418-cc1a3fa10c00?auto=format&fit=crop&w=1200&q=80' },
-    { label: 'Commercial Office', url: 'https://images.unsplash.com/photo-1497366216548-37526070297c?auto=format&fit=crop&w=1200&q=80' },
-    { label: 'Scenic Plot / Land', url: 'https://images.unsplash.com/photo-1500382017468-9049fed747ef?auto=format&fit=crop&w=1200&q=80' },
-    { label: 'Minimalist Estate', url: 'https://images.unsplash.com/photo-1600585154526-990dced4db0d?auto=format&fit=crop&w=1200&q=80' },
-  ];
-
   const toggleAmenity = (amenity: string) => {
-    if (selectedAmenities.includes(amenity)) {
-      setSelectedAmenities(selectedAmenities.filter(a => a !== amenity));
-    } else {
-      setSelectedAmenities([...selectedAmenities, amenity]);
-    }
-  };
-
-  const handleAddImage = () => {
-    if (newImageInput.trim() && !additionalImages.includes(newImageInput.trim())) {
-      setAdditionalImages([...additionalImages, newImageInput.trim()]);
-      setNewImageInput('');
-    }
-  };
-
-  const handleRemoveAdditionalImage = (index: number) => {
-    setAdditionalImages(additionalImages.filter((_, i) => i !== index));
+    setSelectedAmenities((prev) =>
+      prev.includes(amenity) ? prev.filter((a) => a !== amenity) : [...prev, amenity]
+    );
   };
 
   const handleSubmit = async (e: React.FormEvent) => {
@@ -112,104 +91,81 @@ export const AddEditPropertyModal: React.FC<AddEditPropertyModalProps> = ({
       return;
     }
 
-    if (!title || !price || !location || !city) {
-      setError('Please provide property title, price, location, and city.');
+    if (!title.trim() || !price || !location.trim() || !city.trim()) {
+      setError('Please provide property title, price in INR, location, and city.');
       return;
     }
-
-    const mainImg = imageUrl.trim() || luxuryPresets[0].url;
-    const allImages = [mainImg, ...additionalImages];
 
     setLoading(true);
     setError(null);
 
     try {
+      const payloadImages =
+        images.length > 0
+          ? images
+          : ['https://images.unsplash.com/photo-1600585154340-be6161a56a0c?auto=format&fit=crop&w=1400&q=80&fm=webp'];
+
       if (propertyToEdit) {
-        // Update existing property
-        await updateProperty(propertyToEdit.id, {
-          title,
-          description,
+        const res = await updateProperty(propertyToEdit.id, {
+          title: title.trim(),
+          description: description.trim(),
           price: Number(price),
           listingType,
           category,
-          location,
-          address,
-          city,
-          state,
-          zipCode,
+          location: location.trim(),
+          address: address.trim() || location.trim(),
+          city: city.trim(),
+          state: state.trim(),
+          zipCode: zipCode.trim(),
+          ownerPhone: ownerPhone.trim(),
           bedrooms: Number(bedrooms) || 0,
           bathrooms: Number(bathrooms) || 0,
           sqft: Number(sqft) || 0,
-          lotSize,
-          yearBuilt: Number(yearBuilt) || 2023,
-          images: allImages,
+          lotSize: lotSize.trim(),
+          yearBuilt: Number(yearBuilt) || undefined,
+          images: payloadImages,
+          videos,
           amenities: selectedAmenities,
+          ...(isApprover ? { featured } : {}),
         });
-
-        const updated: Property = {
-          ...propertyToEdit,
-          title,
-          description,
-          price: Number(price),
-          listingType,
-          category,
-          location,
-          address,
-          city,
-          state,
-          zipCode,
-          bedrooms: Number(bedrooms) || 0,
-          bathrooms: Number(bathrooms) || 0,
-          sqft: Number(sqft) || 0,
-          lotSize,
-          yearBuilt: Number(yearBuilt) || 2023,
-          images: allImages,
-          amenities: selectedAmenities,
-          updatedAt: new Date().toISOString()
-        };
-
-        onSuccess(updated, true);
+        onSuccess(res.property, true, false);
       } else {
-        // Create new property
-        const created = await createProperty({
-          title,
-          description: description || 'Spectacular property in prime location with premium finishes and luxury appointments.',
+        const res = await createProperty({
+          title: title.trim(),
+          description:
+            description.trim() ||
+            'Spectacular property in prime location with premium finishes and luxury appointments.',
           price: Number(price),
           listingType,
           category,
-          location,
-          address: address || location,
-          city,
-          state: state || 'Maharashtra',
-          zipCode: zipCode || '400001',
+          location: location.trim(),
+          address: address.trim() || location.trim(),
+          city: city.trim(),
+          state: state.trim() || 'Maharashtra',
+          zipCode: zipCode.trim() || '400001',
+          ownerPhone: ownerPhone.trim(),
           bedrooms: Number(bedrooms) || 0,
           bathrooms: Number(bathrooms) || 0,
           sqft: Number(sqft) || 0,
-          lotSize,
+          lotSize: lotSize.trim(),
           yearBuilt: Number(yearBuilt) || 2024,
-          images: allImages,
-          featured: false,
+          images: payloadImages,
+          videos,
           amenities: selectedAmenities,
-          ownerId: user.uid,
-          ownerName: user.displayName || 'Property Owner',
-          ownerEmail: user.email || '',
-          ownerPhone: '+91 98200 41122',
-          ownerPhoto: user.photoURL || 'https://images.unsplash.com/photo-1560250097-0b93528c311a?auto=format&fit=crop&w=256&q=80',
+          ...(isApprover ? { autoApprove, featured } : {}),
         });
 
-        // Trigger confetti celebration
         confetti({
-          particleCount: 100,
-          spread: 80,
+          particleCount: 80,
+          spread: 70,
           origin: { y: 0.6 },
-          colors: ['#d8a853', '#0b1329', '#10b981']
+          colors: ['#d8a853', '#0b1329', '#10b981'],
         });
 
-        onSuccess(created, false);
+        onSuccess(res.property, false, res.pendingApproval, res.message);
       }
     } catch (err: any) {
-      console.error('Error saving property:', err);
-      setError(err.message || 'Failed to save property listing. Please try again.');
+      setError(err?.message || 'Failed to save property listing. Please try again.');
     } finally {
       setLoading(false);
     }
@@ -217,7 +173,7 @@ export const AddEditPropertyModal: React.FC<AddEditPropertyModalProps> = ({
 
   return (
     <div className="fixed inset-0 z-50 bg-slate-950/80 backdrop-blur-sm flex items-center justify-center p-2 sm:p-4 overflow-y-auto animate-in fade-in duration-200">
-      <div 
+      <div
         id="add-edit-property-modal-container"
         className="bg-white w-full max-w-3xl rounded-2xl shadow-2xl overflow-hidden my-auto max-h-[92vh] flex flex-col border border-stone-200 animate-in zoom-in-95 duration-200"
       >
@@ -225,9 +181,16 @@ export const AddEditPropertyModal: React.FC<AddEditPropertyModalProps> = ({
         <div className="px-6 py-4 border-b border-stone-200 flex items-center justify-between bg-stone-50">
           <div className="flex items-center gap-2">
             <Building className="w-5 h-5 text-amber-600" />
-            <h3 className="text-base font-bold text-slate-900 font-serif-luxury">
-              {propertyToEdit ? 'Edit Property Listing' : 'List New Property For Sale / Rent'}
-            </h3>
+            <div>
+              <h3 className="text-base font-bold text-slate-900 font-serif-luxury">
+                {propertyToEdit ? 'Edit Property Listing' : 'Submit Property For Sale / Rent'}
+              </h3>
+              {!propertyToEdit && !isApprover && (
+                <p className="text-[11px] text-amber-800">
+                  Submissions are reviewed by Admin before publishing live &amp; unlocking editing.
+                </p>
+              )}
+            </div>
           </div>
           <button
             id="close-add-modal-btn"
@@ -248,7 +211,7 @@ export const AddEditPropertyModal: React.FC<AddEditPropertyModalProps> = ({
               Sign In to List Your Property
             </h4>
             <p className="text-xs text-slate-600 mt-2 max-w-md mx-auto">
-              You must be an authenticated member to list properties on Horizon Estates, manage pricing, and receive client viewing requests.
+              You must be an authenticated member to submit properties, receive instant approval emails, and manage viewing requests.
             </p>
             <div className="mt-6">
               <button
@@ -271,7 +234,7 @@ export const AddEditPropertyModal: React.FC<AddEditPropertyModalProps> = ({
               </div>
             )}
 
-            {/* Basic Info */}
+            {/* 1. Core Property Information */}
             <div className="space-y-4">
               <h4 className="text-xs font-bold uppercase tracking-wider text-amber-700 border-b border-stone-100 pb-2">
                 1. Core Property Information
@@ -286,7 +249,7 @@ export const AddEditPropertyModal: React.FC<AddEditPropertyModalProps> = ({
                   required
                   value={title}
                   onChange={(e) => setTitle(e.target.value)}
-                  placeholder="e.g. Modern Sunset Villa with Infinity Pool"
+                  placeholder="e.g. Modern Sunset Villa Worli"
                   className="w-full bg-stone-50 border border-stone-300 rounded-lg px-3.5 py-2.5 text-xs text-slate-900 font-semibold focus:outline-none focus:ring-2 focus:ring-amber-500"
                 />
               </div>
@@ -341,16 +304,16 @@ export const AddEditPropertyModal: React.FC<AddEditPropertyModalProps> = ({
               </div>
             </div>
 
-            {/* Location Details */}
+            {/* 2. Location & Contact */}
             <div className="space-y-4 pt-2">
               <h4 className="text-xs font-bold uppercase tracking-wider text-amber-700 border-b border-stone-100 pb-2">
-                2. Location & Address
+                2. Location &amp; Submitter Contact
               </h4>
 
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                 <div>
                   <label className="block text-[11px] font-bold uppercase text-slate-700 mb-1">
-                    Display Location (City, State) *
+                    Display Location (Area, City, State) *
                   </label>
                   <input
                     type="text"
@@ -371,7 +334,7 @@ export const AddEditPropertyModal: React.FC<AddEditPropertyModalProps> = ({
                     required
                     value={address}
                     onChange={(e) => setAddress(e.target.value)}
-                    placeholder="e.g. Dr Annie Besant Road, Worli"
+                    placeholder="e.g. Dr Annie Besant Road"
                     className="w-full bg-stone-50 border border-stone-300 rounded-lg px-3.5 py-2 text-xs text-slate-900 font-medium focus:outline-none focus:ring-2 focus:ring-amber-500"
                   />
                 </div>
@@ -399,19 +362,19 @@ export const AddEditPropertyModal: React.FC<AddEditPropertyModalProps> = ({
                       type="text"
                       value={state}
                       onChange={(e) => setState(e.target.value)}
-                      placeholder="MH"
+                      placeholder="Maharashtra"
                       className="w-full bg-stone-50 border border-stone-300 rounded-lg px-3 py-2 text-xs text-slate-900 font-medium focus:outline-none focus:ring-2 focus:ring-amber-500"
                     />
                   </div>
                   <div>
                     <label className="block text-[11px] font-bold uppercase text-slate-700 mb-1">
-                      Zip Code
+                      Contact Phone
                     </label>
                     <input
-                      type="text"
-                      value={zipCode}
-                      onChange={(e) => setZipCode(e.target.value)}
-                      placeholder="400018"
+                      type="tel"
+                      value={ownerPhone}
+                      onChange={(e) => setOwnerPhone(e.target.value)}
+                      placeholder="+91 98200 00000"
                       className="w-full bg-stone-50 border border-stone-300 rounded-lg px-3 py-2 text-xs text-slate-900 font-medium focus:outline-none focus:ring-2 focus:ring-amber-500"
                     />
                   </div>
@@ -419,10 +382,10 @@ export const AddEditPropertyModal: React.FC<AddEditPropertyModalProps> = ({
               </div>
             </div>
 
-            {/* Specifications */}
+            {/* 3. Specifications */}
             <div className="space-y-4 pt-2">
               <h4 className="text-xs font-bold uppercase tracking-wider text-amber-700 border-b border-stone-100 pb-2">
-                3. Dimensions & Specifications
+                3. Dimensions &amp; Specifications
               </h4>
 
               <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
@@ -467,102 +430,38 @@ export const AddEditPropertyModal: React.FC<AddEditPropertyModalProps> = ({
 
                 <div>
                   <label className="block text-[11px] font-bold uppercase text-slate-700 mb-1">
-                    Year Built
+                    Plot / Lot Size
                   </label>
                   <input
-                    type="number"
-                    value={yearBuilt}
-                    onChange={(e) => setYearBuilt(e.target.value)}
+                    type="text"
+                    value={lotSize}
+                    onChange={(e) => setLotSize(e.target.value)}
+                    placeholder="e.g. 0.5 Acres"
                     className="w-full bg-stone-50 border border-stone-300 rounded-lg px-3 py-2 text-xs text-slate-900 font-semibold focus:outline-none focus:ring-2 focus:ring-amber-500"
                   />
                 </div>
               </div>
             </div>
 
-            {/* Photos & Presets */}
+            {/* 4. Photos (.webp) & Videos */}
             <div className="space-y-4 pt-2">
               <h4 className="text-xs font-bold uppercase tracking-wider text-amber-700 border-b border-stone-100 pb-2">
-                4. Property Images
+                4. Property Photos (.WebP) &amp; Video Walkthroughs
               </h4>
 
-              <div>
-                <label className="block text-[11px] font-bold uppercase text-slate-700 mb-1">
-                  Main Photo URL (or select preset below) *
-                </label>
-                <input
-                  type="url"
-                  value={imageUrl}
-                  onChange={(e) => setImageUrl(e.target.value)}
-                  placeholder="https://images.unsplash.com/..."
-                  className="w-full bg-stone-50 border border-stone-300 rounded-lg px-3.5 py-2 text-xs text-slate-900 font-medium focus:outline-none focus:ring-2 focus:ring-amber-500"
-                />
-              </div>
-
-              {/* Preset selector */}
-              <div>
-                <span className="text-[11px] font-semibold text-slate-500 block mb-2">
-                  Quick Select Premium Presets:
-                </span>
-                <div className="grid grid-cols-3 sm:grid-cols-6 gap-2">
-                  {luxuryPresets.map((preset, idx) => (
-                    <button
-                      key={idx}
-                      type="button"
-                      onClick={() => setImageUrl(preset.url)}
-                      className={`relative rounded-lg overflow-hidden border-2 aspect-video group text-left transition-all ${
-                        imageUrl === preset.url ? 'border-amber-600 ring-2 ring-amber-500/30' : 'border-transparent opacity-80 hover:opacity-100'
-                      }`}
-                    >
-                      <img src={preset.url} alt={preset.label} className="w-full h-full object-cover" referrerPolicy="no-referrer" />
-                      <div className="absolute inset-0 bg-black/40 flex items-end p-1 text-[9px] font-bold text-white leading-tight">
-                        {preset.label}
-                      </div>
-                    </button>
-                  ))}
-                </div>
-              </div>
-
-              {/* Additional Images list */}
-              <div>
-                <div className="flex gap-2 mb-2">
-                  <input
-                    type="url"
-                    value={newImageInput}
-                    onChange={(e) => setNewImageInput(e.target.value)}
-                    placeholder="Add additional gallery photo URL..."
-                    className="flex-1 bg-stone-50 border border-stone-300 rounded-lg px-3 py-1.5 text-xs text-slate-900"
-                  />
-                  <button
-                    type="button"
-                    onClick={handleAddImage}
-                    className="px-3 py-1.5 bg-stone-800 text-white rounded-lg text-xs font-semibold hover:bg-black"
-                  >
-                    Add
-                  </button>
-                </div>
-                {additionalImages.length > 0 && (
-                  <div className="flex gap-2 overflow-x-auto py-1">
-                    {additionalImages.map((img, i) => (
-                      <div key={i} className="relative w-16 h-12 rounded border overflow-hidden shrink-0 group">
-                        <img src={img} alt="" className="w-full h-full object-cover" referrerPolicy="no-referrer" />
-                        <button
-                          type="button"
-                          onClick={() => handleRemoveAdditionalImage(i)}
-                          className="absolute top-0.5 right-0.5 bg-rose-600 text-white rounded-full w-4 h-4 flex items-center justify-center text-[10px]"
-                        >
-                          ✕
-                        </button>
-                      </div>
-                    ))}
-                  </div>
-                )}
-              </div>
+              <MediaUploadZone
+                images={images}
+                videos={videos}
+                limits={mediaLimits}
+                onChangeImages={setImages}
+                onChangeVideos={setVideos}
+              />
             </div>
 
-            {/* Narrative & Amenities */}
+            {/* 5. Description & Amenities */}
             <div className="space-y-4 pt-2">
               <h4 className="text-xs font-bold uppercase tracking-wider text-amber-700 border-b border-stone-100 pb-2">
-                5. Description & Key Amenities
+                5. Description &amp; Key Amenities
               </h4>
 
               <div>
@@ -596,9 +495,11 @@ export const AddEditPropertyModal: React.FC<AddEditPropertyModalProps> = ({
                             : 'bg-stone-50 border-stone-200 text-slate-600 hover:bg-stone-100'
                         }`}
                       >
-                        <div className={`w-3.5 h-3.5 rounded flex items-center justify-center border ${
-                          isSelected ? 'bg-amber-600 border-amber-600 text-white' : 'border-stone-300'
-                        }`}>
+                        <div
+                          className={`w-3.5 h-3.5 rounded flex items-center justify-center border ${
+                            isSelected ? 'bg-amber-600 border-amber-600 text-white' : 'border-stone-300'
+                          }`}
+                        >
                           {isSelected && <Check className="w-2.5 h-2.5 stroke-[3]" />}
                         </div>
                         <span className="truncate">{amenity}</span>
@@ -608,6 +509,35 @@ export const AddEditPropertyModal: React.FC<AddEditPropertyModalProps> = ({
                 </div>
               </div>
             </div>
+
+            {isApprover && (
+              <div className="p-3.5 rounded-xl bg-amber-50 border border-amber-200 flex flex-wrap items-center gap-4">
+                <div className="flex items-center gap-2 text-xs font-bold text-amber-900">
+                  <ShieldCheck className="w-4 h-4 text-amber-700" />
+                  <span>Admin Publishing Controls:</span>
+                </div>
+                {!propertyToEdit && (
+                  <label className="inline-flex items-center gap-2 text-xs font-semibold text-slate-800 cursor-pointer">
+                    <input
+                      type="checkbox"
+                      checked={autoApprove}
+                      onChange={(e) => setAutoApprove(e.target.checked)}
+                      className="rounded border-stone-300 text-amber-600 focus:ring-amber-500"
+                    />
+                    <span>Approve &amp; publish immediately</span>
+                  </label>
+                )}
+                <label className="inline-flex items-center gap-2 text-xs font-semibold text-slate-800 cursor-pointer">
+                  <input
+                    type="checkbox"
+                    checked={featured}
+                    onChange={(e) => setFeatured(e.target.checked)}
+                    className="rounded border-stone-300 text-amber-600 focus:ring-amber-500"
+                  />
+                  <span>Feature on homepage</span>
+                </label>
+              </div>
+            )}
 
             {/* Bottom Actions */}
             <div className="pt-4 border-t border-stone-200 flex items-center justify-end gap-3">
@@ -625,7 +555,15 @@ export const AddEditPropertyModal: React.FC<AddEditPropertyModalProps> = ({
                 className="px-6 py-2.5 bg-[#0b1329] hover:bg-slate-900 text-white rounded-lg text-xs font-bold uppercase tracking-wider shadow-md disabled:opacity-50 flex items-center gap-2 cursor-pointer"
               >
                 <Plus className="w-4 h-4 text-amber-400" />
-                <span>{loading ? 'Saving Listing...' : propertyToEdit ? 'Save Changes' : 'Publish Property Listing'}</span>
+                <span>
+                  {loading
+                    ? 'Saving Listing...'
+                    : propertyToEdit
+                    ? 'Save Changes'
+                    : isApprover && autoApprove
+                    ? 'Publish Listing Live'
+                    : 'Submit For Approval'}
+                </span>
               </button>
             </div>
           </form>

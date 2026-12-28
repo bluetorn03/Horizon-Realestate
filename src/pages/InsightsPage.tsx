@@ -11,10 +11,11 @@ import {
   TiltCard3D,
   WordBlurReveal,
 } from '../components/motion/CoastalMotion';
-import { INSIGHTS } from '../data/site';
+import { useSite } from '../context/SiteContext';
 
 export const InsightsPage: React.FC = () => {
-  const [featured, ...rest] = INSIGHTS;
+  const { insights } = useSite();
+  const [featured, ...rest] = insights;
 
   return (
     <>
@@ -23,60 +24,60 @@ export const InsightsPage: React.FC = () => {
         eyebrow="BLOG & INSIGHTS"
         title="Market Intelligence for Informed Decisions"
         description="Research, regulation and micro-market analysis from our advisory desk — written for buyers, sellers and investors in Indian real estate."
-        image="https://images.unsplash.com/photo-1486406146926-c627a92ad1ab?auto=format&fit=crop&w=2000&q=85"
+        image="https://images.unsplash.com/photo-1486406146926-c627a92ad1ab?auto=format&fit=crop&w=2000&q=85&fm=webp"
       />
 
       <section className="py-20 bg-white px-4 sm:px-8 border-b border-stone-200 overflow-hidden">
         <div className="max-w-7xl mx-auto">
-          {/* Featured article with ClipPathPortal inset expansion */}
-          <div className="grid grid-cols-1 lg:grid-cols-2 gap-8 items-center bg-stone-50/70 border border-stone-200/80 rounded-2xl overflow-hidden mb-14 shadow-sm">
-            <ClipPathPortal className="h-72 lg:h-full min-h-[300px]" insetX={10} insetY={10} radius={22}>
-              <img
-                src={featured.image}
-                alt={featured.title}
-                className="w-full h-full object-cover"
-                referrerPolicy="no-referrer"
-              />
-            </ClipPathPortal>
-            <motion.div
-              initial={{ opacity: 0, x: 24 }}
-              whileInView={{ opacity: 1, x: 0 }}
-              viewport={{ once: true, amount: 'some' }}
-              transition={{ duration: 0.6, ease: EASE_OUT }}
-              className="p-6 sm:p-10"
-            >
-              <span className="text-[11px] font-bold tracking-[0.2em] text-amber-700 uppercase">
-                {featured.category}
-              </span>
-              <h2 className="text-2xl sm:text-3xl font-bold text-slate-950 font-serif-luxury tracking-tight mt-3 mb-4">
-                <CharRiseReveal text={featured.title} stagger={0.015} />
-              </h2>
-              <p className="text-sm text-slate-600 leading-relaxed mb-5">{featured.excerpt}</p>
-              <div className="flex items-center gap-4 text-[11px] text-slate-500 mb-6">
-                <span className="flex items-center gap-1.5">
-                  <CalendarDays className="w-3.5 h-3.5 text-amber-600" />
-                  {featured.date}
-                </span>
-                <span className="flex items-center gap-1.5">
-                  <Clock className="w-3.5 h-3.5 text-amber-600" />
-                  {featured.readTime}
-                </span>
-              </div>
-              <Link
-                to="/contact"
-                className="inline-flex items-center gap-2 text-xs font-bold text-slate-900 hover:text-amber-700 uppercase tracking-wider"
+          {featured && (
+            <div className="grid grid-cols-1 lg:grid-cols-2 gap-8 items-center bg-stone-50/70 border border-stone-200/80 rounded-2xl overflow-hidden mb-14 shadow-sm">
+              <ClipPathPortal className="h-72 lg:h-full min-h-[300px]" insetX={10} insetY={10} radius={22}>
+                <img
+                  src={featured.image}
+                  alt={featured.title}
+                  className="w-full h-full object-cover"
+                  referrerPolicy="no-referrer"
+                />
+              </ClipPathPortal>
+              <motion.div
+                initial={{ opacity: 0, x: 24 }}
+                whileInView={{ opacity: 1, x: 0 }}
+                viewport={{ once: true, amount: 'some' }}
+                transition={{ duration: 0.6, ease: EASE_OUT }}
+                className="p-6 sm:p-10"
               >
-                <span>Request the full report</span>
-                <ArrowRight className="w-3.5 h-3.5" />
-              </Link>
-            </motion.div>
-          </div>
+                <span className="text-[11px] font-bold tracking-[0.2em] text-amber-700 uppercase">
+                  {featured.category}
+                </span>
+                <h2 className="text-2xl sm:text-3xl font-bold text-slate-950 font-serif-luxury tracking-tight mt-3 mb-4">
+                  <CharRiseReveal text={featured.title} stagger={0.015} />
+                </h2>
+                <p className="text-sm text-slate-600 leading-relaxed mb-5">{featured.excerpt}</p>
+                <div className="flex items-center gap-4 text-[11px] text-slate-500 mb-6">
+                  <span className="flex items-center gap-1.5">
+                    <CalendarDays className="w-3.5 h-3.5 text-amber-600" />
+                    {featured.date}
+                  </span>
+                  <span className="flex items-center gap-1.5">
+                    <Clock className="w-3.5 h-3.5 text-amber-600" />
+                    {featured.readTime}
+                  </span>
+                </div>
+                <Link
+                  to="/contact"
+                  className="inline-flex items-center gap-2 text-xs font-bold text-slate-900 hover:text-amber-700 uppercase tracking-wider"
+                >
+                  <span>Request the full report</span>
+                  <ArrowRight className="w-3.5 h-3.5" />
+                </Link>
+              </motion.div>
+            </div>
+          )}
 
-          {/* Article grid with alternating velocity/tilt settle */}
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8">
             {rest.map((post, idx) => (
               <motion.div
-                key={post.slug}
+                key={post.slug || post.id}
                 initial={{ opacity: 0, y: 36 + (idx % 3) * 14, rotate: idx % 2 === 0 ? -2 : 2 }}
                 whileInView={{ opacity: 1, y: 0, rotate: 0 }}
                 viewport={{ once: true, amount: 'some' }}

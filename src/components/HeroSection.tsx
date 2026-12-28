@@ -55,7 +55,7 @@ export const HeroSection: React.FC<HeroSectionProps> = ({
         className="absolute inset-0 z-0 will-change-transform"
       >
         <img
-          src="https://images.unsplash.com/photo-1600596542815-ffad4c1539a9?auto=format&fit=crop&w=2000&q=85"
+          src="https://images.unsplash.com/photo-1600596542815-ffad4c1539a9?auto=format&fit=crop&w=2000&q=85&fm=webp"
           alt="Luxury Architecture Dream Home"
           className="w-full h-full object-cover object-center brightness-[0.7] contrast-[1.05]"
           referrerPolicy="no-referrer"

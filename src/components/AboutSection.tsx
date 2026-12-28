@@ -22,7 +22,7 @@ export const AboutSection: React.FC<AboutSectionProps> = ({
           <ParallaxDepthFrame yawFrom={-8} yawTo={5} tiltFrom={4} tiltTo={-2}>
             <div className="relative rounded-2xl overflow-hidden shadow-2xl group">
               <img
-                src="https://images.unsplash.com/photo-1512453979798-5ea266f8880c?auto=format&fit=crop&w=1200&q=80"
+                src="https://images.unsplash.com/photo-1512453979798-5ea266f8880c?auto=format&fit=crop&w=1200&q=80&fm=webp"
                 alt="City Skyline Sunset - Horizon Estates Vision"
                 className="w-full h-[380px] sm:h-[450px] object-cover group-hover:scale-105 transition-transform duration-700 ease-out"
                 referrerPolicy="no-referrer"
@@ -144,7 +144,7 @@ export const AboutSection: React.FC<AboutSectionProps> = ({
 
             <div className="relative aspect-video rounded-xl overflow-hidden bg-black mb-4 flex items-center justify-center border border-slate-800">
               <img
-                src="https://images.unsplash.com/photo-1600607687939-ce8a6c25118c?auto=format&fit=crop&w=1200&q=80"
+                src="https://images.unsplash.com/photo-1600607687939-ce8a6c25118c?auto=format&fit=crop&w=1200&q=80&fm=webp"
                 alt="Estate Preview"
                 className="w-full h-full object-cover opacity-60"
                 referrerPolicy="no-referrer"

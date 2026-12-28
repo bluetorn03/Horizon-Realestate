@@ -1,17 +1,18 @@
 import React, { useState } from 'react';
 import { Link } from 'react-router-dom';
-import { 
-  MapPin, 
-  Phone, 
-  Mail, 
-  Send, 
-  Check, 
-  Facebook, 
-  Instagram, 
-  Linkedin, 
-  Twitter 
+import {
+  MapPin,
+  Phone,
+  Mail,
+  Send,
+  Check,
+  Facebook,
+  Instagram,
+  Linkedin,
+  Twitter,
 } from 'lucide-react';
-import { SITE } from '../data/site';
+import { useSite } from '../context/SiteContext';
+import { subscribeNewsletter } from '../lib/api';
 
 const QUICK_LINKS = [
   { label: 'Home', to: '/' },
@@ -33,23 +34,37 @@ const PROPERTY_TYPES = [
 ];
 
 export const Footer: React.FC = () => {
+  const { siteSettings } = useSite();
   const [newsletterEmail, setNewsletterEmail] = useState('');
+  const [submitting, setSubmitting] = useState(false);
   const [subscribed, setSubscribed] = useState(false);
+  const [subError, setSubError] = useState<string | null>(null);
 
-  const handleSubscribe = (e: React.FormEvent) => {
+  const brandWords = (siteSettings.siteName || 'Horizon Estates').trim().split(/\s+/);
+  const brandPrimary = (brandWords[0] || 'HORIZON').toUpperCase();
+  const brandSecondary = (brandWords.slice(1).join(' ') || 'ESTATES').toUpperCase();
+
+  const handleSubscribe = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!newsletterEmail) return;
-    setSubscribed(true);
-    setNewsletterEmail('');
-    setTimeout(() => setSubscribed(false), 5000);
+    if (!newsletterEmail || submitting) return;
+    setSubmitting(true);
+    setSubError(null);
+    try {
+      await subscribeNewsletter(newsletterEmail);
+      setSubscribed(true);
+      setNewsletterEmail('');
+      setTimeout(() => setSubscribed(false), 5000);
+    } catch (err: any) {
+      setSubError(err?.message || 'Unable to subscribe right now.');
+    } finally {
+      setSubmitting(false);
+    }
   };
 
   return (
     <footer className="bg-[#070d1d] text-slate-400 text-xs border-t border-slate-800/80">
-      {/* Main Footer Links */}
       <div className="max-w-7xl mx-auto px-4 sm:px-8 py-16">
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-5 gap-10 lg:gap-8">
-          {/* 1. Brand column */}
           <div className="lg:col-span-1 space-y-4">
             <Link to="/" className="flex items-center gap-3">
               <div className="flex items-end gap-0.5 h-8 w-8 justify-center pb-0.5">
@@ -59,13 +74,13 @@ export const Footer: React.FC = () => {
               </div>
               <div>
                 <span className="font-brand font-bold text-lg tracking-wider text-white block leading-tight">
-                  HORIZON
+                  {brandPrimary}
                 </span>
                 <span className="text-[9px] tracking-[0.25em] text-slate-400 font-semibold uppercase block leading-none">
-                  — ESTATES —
+                  — {brandSecondary} —
                 </span>
                 <span className="text-[7.5px] tracking-wider text-amber-500 font-medium block">
-                  {SITE.tagline.toUpperCase()}
+                  {siteSettings.tagline.toUpperCase()}
                 </span>
               </div>
             </Link>
@@ -93,7 +108,6 @@ export const Footer: React.FC = () => {
             </div>
           </div>
 
-          {/* 2. Quick Links */}
           <div>
             <h4 className="text-white text-xs font-bold uppercase tracking-wider mb-4 font-sans">
               QUICK LINKS
@@ -109,7 +123,6 @@ export const Footer: React.FC = () => {
             </ul>
           </div>
 
-          {/* 3. Property Types */}
           <div>
             <h4 className="text-white text-xs font-bold uppercase tracking-wider mb-4 font-sans">
               PROPERTY TYPES
@@ -125,7 +138,6 @@ export const Footer: React.FC = () => {
             </ul>
           </div>
 
-          {/* 4. Contact Us */}
           <div>
             <h4 className="text-white text-xs font-bold uppercase tracking-wider mb-4 font-sans">
               CONTACT US
@@ -133,25 +145,24 @@ export const Footer: React.FC = () => {
             <div className="space-y-3">
               <div className="flex items-start gap-2.5">
                 <MapPin className="w-4 h-4 text-amber-500 shrink-0 mt-0.5" />
-                <span className="leading-relaxed">{SITE.headquarters}</span>
+                <span className="leading-relaxed">{siteSettings.headquarters}</span>
               </div>
               <div className="flex items-center gap-2.5">
                 <Phone className="w-4 h-4 text-amber-500 shrink-0" />
-                <a href={`tel:${SITE.phone.replace(/\s/g, '')}`} className="hover:text-amber-400 transition-colors">
-                  {SITE.phone}
+                <a href={`tel:${siteSettings.phone.replace(/\s/g, '')}`} className="hover:text-amber-400 transition-colors">
+                  {siteSettings.phone}
                 </a>
               </div>
               <div className="flex items-center gap-2.5">
                 <Mail className="w-4 h-4 text-amber-500 shrink-0" />
-                <a href={`mailto:${SITE.email}`} className="hover:text-amber-400 transition-colors">
-                  {SITE.email}
+                <a href={`mailto:${siteSettings.email}`} className="hover:text-amber-400 transition-colors">
+                  {siteSettings.email}
                 </a>
               </div>
-              <div className="text-[11px] text-slate-500 pt-1">{SITE.rera}</div>
+              <div className="text-[11px] text-slate-500 pt-1">{siteSettings.rera}</div>
             </div>
           </div>
 
-          {/* 5. Newsletter */}
           <div>
             <h4 className="text-white text-xs font-bold uppercase tracking-wider mb-4 font-sans">
               NEWSLETTER
@@ -171,6 +182,7 @@ export const Footer: React.FC = () => {
               />
               <button
                 type="submit"
+                disabled={submitting}
                 aria-label="Subscribe"
                 className="absolute right-1 top-1 bottom-1 px-3 bg-[#d8a853] hover:bg-[#c9973e] text-slate-950 rounded-md flex items-center justify-center transition-colors cursor-pointer"
               >
@@ -180,23 +192,23 @@ export const Footer: React.FC = () => {
 
             {subscribed && (
               <p className="text-[11px] text-emerald-400 mt-2">
-                Thank you for subscribing to Horizon Estates!
+                Thank you for subscribing to {siteSettings.siteName}!
               </p>
             )}
+            {subError && <p className="text-[11px] text-rose-400 mt-2">{subError}</p>}
           </div>
         </div>
       </div>
 
-      {/* Bottom Bar */}
       <div className="border-t border-slate-800/80 py-6 px-4 sm:px-8">
         <div className="max-w-7xl mx-auto flex flex-col sm:flex-row items-center justify-between gap-4 text-slate-500 text-[11px]">
           <div>
-            © 2026 Horizon Estates. All Rights Reserved.
+            &copy; {new Date().getFullYear()} {siteSettings.siteName}. All Rights Reserved.
           </div>
           <div className="flex items-center gap-6">
             <Link to="/contact" className="hover:text-slate-300 transition-colors">Privacy Policy</Link>
             <span>|</span>
-            <Link to="/contact" className="hover:text-slate-300 transition-colors">Terms & Conditions</Link>
+            <Link to="/contact" className="hover:text-slate-300 transition-colors">Terms &amp; Conditions</Link>
           </div>
         </div>
       </div>

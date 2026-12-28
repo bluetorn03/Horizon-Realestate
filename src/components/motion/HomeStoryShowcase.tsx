@@ -173,7 +173,7 @@ const StoryCard: React.FC<StoryCardProps> = ({
 
   const img =
     property.images?.[0] ||
-    'https://images.unsplash.com/photo-1600585154340-be6161a56a0c?auto=format&fit=crop&w=900&q=80';
+    'https://images.unsplash.com/photo-1600585154340-be6161a56a0c?auto=format&fit=crop&w=900&q=80&fm=webp';
 
   return (
     <motion.button
@@ -240,10 +240,10 @@ export const HomeStoryShowcase: React.FC<HomeStoryShowcaseProps> = ({
   const spotlight = cards[0];
   const chipImg =
     cards[2]?.images?.[0] ||
-    'https://images.unsplash.com/photo-1613490493576-7fde63acd811?auto=format&fit=crop&w=400&q=80';
+    'https://images.unsplash.com/photo-1613490493576-7fde63acd811?auto=format&fit=crop&w=400&q=80&fm=webp';
   const portalImg =
     cards[0]?.images?.[0] ||
-    'https://images.unsplash.com/photo-1600585154340-be6161a56a0c?auto=format&fit=crop&w=1600&q=80';
+    'https://images.unsplash.com/photo-1600585154340-be6161a56a0c?auto=format&fit=crop&w=1600&q=80&fm=webp';
 
   const { scrollYProgress } = useScroll({
     target: containerRef,

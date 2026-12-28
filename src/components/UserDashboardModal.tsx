@@ -1,36 +1,35 @@
-import React, { useState, useEffect } from 'react';
-import { 
-  X, 
-  Home, 
-  Calendar, 
-  Layers, 
-  Heart, 
-  Edit, 
-  Trash2, 
-  Plus, 
-  Clock, 
-  CheckCircle2, 
-  XCircle, 
-  MapPin, 
-  Eye, 
-  User, 
-  Phone, 
-  Mail,
-  Building
+import React, { useEffect, useState } from 'react';
+import { Link } from 'react-router-dom';
+import {
+  X,
+  Home,
+  Calendar,
+  Layers,
+  Heart,
+  Plus,
+  CheckCircle2,
+  MapPin,
+  Eye,
+  Building,
+  Lock,
+  Clock,
+  AlertTriangle,
+  ShieldCheck,
 } from 'lucide-react';
 import type { Property, Viewing } from '../types';
 import { useAuth } from '../context/AuthContext';
-import { 
-  fetchUserViewings, 
-  fetchOwnerViewings, 
-  updateViewingStatus, 
-  deleteViewing 
-} from '../lib/firebase';
+import {
+  deleteViewing,
+  fetchUserAndOwnerViewings,
+  hasAdminAccess,
+  updateViewingStatus,
+} from '../lib/api';
 import { formatPropertyPrice } from '../lib/format';
 
 interface UserDashboardModalProps {
   initialTab?: 'listings' | 'viewings' | 'inquiries' | 'favorites';
   properties: Property[];
+  myProperties: Property[];
   favorites: string[];
   onClose: () => void;
   onSelectProperty: (property: Property) => void;
@@ -43,6 +42,7 @@ interface UserDashboardModalProps {
 export const UserDashboardModal: React.FC<UserDashboardModalProps> = ({
   initialTab = 'listings',
   properties,
+  myProperties,
   favorites,
   onClose,
   onSelectProperty,
@@ -53,33 +53,24 @@ export const UserDashboardModal: React.FC<UserDashboardModalProps> = ({
 }) => {
   const { user } = useAuth();
   const [activeTab, setActiveTab] = useState<'listings' | 'viewings' | 'inquiries' | 'favorites'>(initialTab);
-  
   const [myViewings, setMyViewings] = useState<Viewing[]>([]);
   const [ownerInquiries, setOwnerInquiries] = useState<Viewing[]>([]);
   const [loadingViewings, setLoadingViewings] = useState(false);
 
-  const myListedProperties = properties.filter((p) => user && p.ownerId === user.uid);
   const favoriteProperties = properties.filter((p) => favorites.includes(p.id));
-
-  const loadViewingsData = async () => {
-    if (!user) return;
-    setLoadingViewings(true);
-    try {
-      const [userBookings, receivedInquiries] = await Promise.all([
-        fetchUserViewings(user.uid),
-        fetchOwnerViewings(user.uid),
-      ]);
-      setMyViewings(userBookings);
-      setOwnerInquiries(receivedInquiries);
-    } catch (err) {
-      console.error('Error fetching viewings:', err);
-    } finally {
-      setLoadingViewings(false);
-    }
-  };
+  const isApprover =
+    user?.role === 'super_admin' || Boolean(user?.permissions?.can_approve_properties);
 
   useEffect(() => {
-    loadViewingsData();
+    if (!user) return;
+    setLoadingViewings(true);
+    fetchUserAndOwnerViewings()
+      .then((res) => {
+        setMyViewings(res.userViewings || []);
+        setOwnerInquiries(res.ownerInquiries || []);
+      })
+      .catch((err) => console.error('Error fetching viewings:', err))
+      .finally(() => setLoadingViewings(false));
   }, [user]);
 
   const handleUpdateStatus = async (viewingId: string, newStatus: Viewing['status']) => {
@@ -92,7 +83,7 @@ export const UserDashboardModal: React.FC<UserDashboardModalProps> = ({
         prev.map((v) => (v.id === viewingId ? { ...v, status: newStatus } : v))
       );
     } catch (err) {
-      console.error('Error updating status:', err);
+      console.error('Error updating viewing status:', err);
     }
   };
 
@@ -111,7 +102,7 @@ export const UserDashboardModal: React.FC<UserDashboardModalProps> = ({
 
   return (
     <div className="fixed inset-0 z-50 bg-slate-950/80 backdrop-blur-sm flex items-center justify-center p-2 sm:p-4 overflow-y-auto animate-in fade-in duration-200">
-      <div 
+      <div
         id="user-dashboard-modal-container"
         className="bg-white w-full max-w-4xl rounded-2xl shadow-2xl overflow-hidden my-auto max-h-[92vh] flex flex-col border border-stone-200 animate-in zoom-in-95 duration-200"
       >
@@ -122,19 +113,37 @@ export const UserDashboardModal: React.FC<UserDashboardModalProps> = ({
               {user.displayName ? user.displayName.charAt(0).toUpperCase() : 'U'}
             </div>
             <div>
-              <h3 className="text-base font-bold text-slate-900 font-serif-luxury">
-                Member Portal
-              </h3>
+              <div className="flex items-center gap-2">
+                <h3 className="text-base font-bold text-slate-900 font-serif-luxury">
+                  Member Portal
+                </h3>
+                <span className="text-[10px] font-bold uppercase tracking-wider px-2 py-0.5 rounded bg-amber-100 text-amber-900">
+                  {user.role.replace('_', ' ')}
+                </span>
+              </div>
               <p className="text-[11px] text-slate-500">{user.email}</p>
             </div>
           </div>
-          <button
-            id="dashboard-close-btn"
-            onClick={onClose}
-            className="p-1.5 rounded-full hover:bg-stone-200 text-slate-500 hover:text-slate-900 transition-colors"
-          >
-            <X className="w-5 h-5" />
-          </button>
+
+          <div className="flex items-center gap-2">
+            {hasAdminAccess(user) && (
+              <Link
+                to="/admin"
+                onClick={onClose}
+                className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-[#0b1329] text-amber-400 text-xs font-bold hover:bg-slate-800"
+              >
+                <ShieldCheck className="w-3.5 h-3.5" />
+                <span>Admin Panel</span>
+              </Link>
+            )}
+            <button
+              id="dashboard-close-btn"
+              onClick={onClose}
+              className="p-1.5 rounded-full hover:bg-stone-200 text-slate-500 hover:text-slate-900 transition-colors"
+            >
+              <X className="w-5 h-5" />
+            </button>
+          </div>
         </div>
 
         {/* Tabs */}
@@ -149,7 +158,7 @@ export const UserDashboardModal: React.FC<UserDashboardModalProps> = ({
             }`}
           >
             <Home className="w-4 h-4 text-amber-600" />
-            <span>My Listed Properties ({myListedProperties.length})</span>
+            <span>My Listed Properties ({myProperties.length})</span>
           </button>
 
           <button
@@ -194,31 +203,34 @@ export const UserDashboardModal: React.FC<UserDashboardModalProps> = ({
 
         {/* Content Body */}
         <div className="overflow-y-auto p-4 sm:p-6 flex-1 bg-stone-50/40">
-          {/* 1. MY LISTED PROPERTIES */}
           {activeTab === 'listings' && (
             <div className="space-y-4">
-              <div className="flex items-center justify-between">
+              <div className="flex items-center justify-between gap-3">
                 <div>
-                  <h4 className="text-sm font-bold text-slate-900">Your Property Listings</h4>
-                  <p className="text-xs text-slate-500">Manage, edit details, or remove your properties.</p>
+                  <h4 className="text-sm font-bold text-slate-900">Your Submitted Properties</h4>
+                  <p className="text-xs text-slate-500">
+                    New submissions require Admin Approval before going live &amp; unlocking editing.
+                  </p>
                 </div>
                 <button
                   onClick={() => {
                     onClose();
                     onOpenAddProperty();
                   }}
-                  className="inline-flex items-center gap-1.5 px-3 py-1.5 bg-amber-600 hover:bg-amber-700 text-white rounded-lg text-xs font-semibold shadow-xs"
+                  className="inline-flex items-center gap-1.5 px-3 py-1.5 bg-amber-600 hover:bg-amber-700 text-white rounded-lg text-xs font-semibold shadow-xs shrink-0"
                 >
                   <Plus className="w-3.5 h-3.5" />
                   <span>List Another Property</span>
                 </button>
               </div>
 
-              {myListedProperties.length === 0 ? (
+              {myProperties.length === 0 ? (
                 <div className="text-center py-12 bg-white rounded-xl border border-stone-200 p-6">
                   <Building className="w-10 h-10 text-slate-300 mx-auto mb-2" />
                   <p className="text-xs font-semibold text-slate-700">You have not listed any properties yet.</p>
-                  <p className="text-[11px] text-slate-500 mt-1">List your luxury house, apartment, or land parcel to reach high-net-worth buyers.</p>
+                  <p className="text-[11px] text-slate-500 mt-1">
+                    Submit your luxury villa, penthouse, or land parcel for verification.
+                  </p>
                   <button
                     onClick={() => {
                       onClose();
@@ -231,68 +243,125 @@ export const UserDashboardModal: React.FC<UserDashboardModalProps> = ({
                 </div>
               ) : (
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                  {myListedProperties.map((prop) => (
-                    <div
-                      key={prop.id}
-                      className="bg-white rounded-xl p-4 border border-stone-200 shadow-xs flex flex-col justify-between"
-                    >
-                      <div className="flex gap-3">
-                        <img
-                          src={prop.images?.[0] || 'https://images.unsplash.com/photo-1600585154340-be6161a56a0c?auto=format&fit=crop&w=400&q=80'}
-                          alt={prop.title}
-                          className="w-20 h-20 rounded-lg object-cover border shrink-0"
-                          referrerPolicy="no-referrer"
-                        />
-                        <div className="min-w-0 flex-1">
-                          <span className="text-[10px] font-bold uppercase tracking-wider text-amber-700 bg-amber-50 px-2 py-0.5 rounded">
-                            {prop.category} • {prop.listingType}
-                          </span>
-                          <h5 className="text-xs font-bold text-slate-900 truncate mt-1">{prop.title}</h5>
-                          <p className="text-[11px] text-slate-500 truncate">{prop.location}</p>
-                          <p className="text-xs font-bold text-amber-800 mt-1">
-                            {formatPropertyPrice(prop.price, prop.listingType)}
-                          </p>
+                  {myProperties.map((prop) => {
+                    const canEdit = isApprover || prop.status === 'approved';
+                    return (
+                      <div
+                        key={prop.id}
+                        className="bg-white rounded-xl p-4 border border-stone-200 shadow-xs flex flex-col justify-between space-y-3"
+                      >
+                        <div>
+                          <div className="flex items-center justify-between gap-2 mb-2.5">
+                            <span className="text-[10px] font-bold uppercase tracking-wider text-amber-700 bg-amber-50 px-2 py-0.5 rounded">
+                              {prop.category} &bull; {prop.listingType}
+                            </span>
+
+                            {prop.status === 'approved' ? (
+                              <span className="inline-flex items-center gap-1 text-[10px] font-bold uppercase px-2 py-0.5 rounded bg-emerald-50 text-emerald-700 border border-emerald-200">
+                                <CheckCircle2 className="w-3 h-3" />
+                                Live Approved
+                              </span>
+                            ) : prop.status === 'rejected' ? (
+                              <span className="inline-flex items-center gap-1 text-[10px] font-bold uppercase px-2 py-0.5 rounded bg-rose-50 text-rose-700 border border-rose-200">
+                                <AlertTriangle className="w-3 h-3" />
+                                Rejected
+                              </span>
+                            ) : (
+                              <span className="inline-flex items-center gap-1 text-[10px] font-bold uppercase px-2 py-0.5 rounded bg-amber-50 text-amber-800 border border-amber-200">
+                                <Clock className="w-3 h-3" />
+                                Pending Admin Review
+                              </span>
+                            )}
+                          </div>
+
+                          <div className="flex gap-3">
+                            <img
+                              src={
+                                prop.images?.[0] ||
+                                'https://images.unsplash.com/photo-1600585154340-be6161a56a0c?auto=format&fit=crop&w=400&q=80&fm=webp'
+                              }
+                              alt={prop.title}
+                              className="w-20 h-20 rounded-lg object-cover border shrink-0"
+                              referrerPolicy="no-referrer"
+                            />
+                            <div className="min-w-0 flex-1">
+                              <h5 className="text-xs font-bold text-slate-900 truncate">{prop.title}</h5>
+                              <p className="text-[11px] text-slate-500 truncate">{prop.location}</p>
+                              <p className="text-xs font-bold text-amber-800 mt-1">
+                                {formatPropertyPrice(prop.price, prop.listingType)}
+                              </p>
+                              {prop.status === 'approved' && prop.slug && (
+                                <p className="text-[10px] font-mono text-slate-500 truncate mt-0.5">
+                                  /{prop.slug}
+                                </p>
+                              )}
+                            </div>
+                          </div>
+
+                          {prop.status === 'pending_approval' && !isApprover && (
+                            <div className="mt-2.5 p-2 rounded-lg bg-amber-50/70 border border-amber-200/70 text-[11px] text-amber-900 flex items-center gap-1.5">
+                              <Lock className="w-3.5 h-3.5 shrink-0" />
+                              <span>Editing unlocks automatically after admin approval.</span>
+                            </div>
+                          )}
+
+                          {prop.status === 'rejected' && prop.rejectionReason && (
+                            <div className="mt-2.5 p-2 rounded-lg bg-rose-50 border border-rose-200 text-[11px] text-rose-800">
+                              <strong>Admin Note:</strong> {prop.rejectionReason}
+                            </div>
+                          )}
                         </div>
-                      </div>
 
-                      <div className="mt-4 pt-3 border-t border-stone-100 flex items-center justify-between">
-                        <button
-                          onClick={() => {
-                            onClose();
-                            onSelectProperty(prop);
-                          }}
-                          className="text-xs font-semibold text-slate-700 hover:text-slate-900 flex items-center gap-1"
-                        >
-                          <Eye className="w-3.5 h-3.5" />
-                          <span>View</span>
-                        </button>
-
-                        <div className="flex items-center gap-2">
+                        <div className="pt-3 border-t border-stone-100 flex items-center justify-between">
                           <button
                             onClick={() => {
                               onClose();
-                              onEditProperty(prop);
+                              onSelectProperty(prop);
                             }}
-                            className="text-xs font-semibold text-amber-800 hover:text-amber-900 bg-amber-50 px-2.5 py-1 rounded"
+                            className="text-xs font-semibold text-slate-700 hover:text-slate-900 flex items-center gap-1"
                           >
-                            Edit
+                            <Eye className="w-3.5 h-3.5" />
+                            <span>{prop.status === 'approved' ? 'View Live' : 'Preview'}</span>
                           </button>
-                          <button
-                            onClick={() => onDeleteProperty(prop)}
-                            className="text-xs font-semibold text-rose-700 hover:text-rose-800 bg-rose-50 px-2.5 py-1 rounded"
-                          >
-                            Delete
-                          </button>
+
+                          <div className="flex items-center gap-2">
+                            <button
+                              onClick={() => {
+                                if (!canEdit) return;
+                                onClose();
+                                onEditProperty(prop);
+                              }}
+                              disabled={!canEdit}
+                              title={
+                                canEdit
+                                  ? 'Edit approved listing (notifies Admin)'
+                                  : 'Locked until Admin approves your listing'
+                              }
+                              className={`text-xs font-semibold px-2.5 py-1 rounded flex items-center gap-1 ${
+                                canEdit
+                                  ? 'text-amber-800 hover:text-amber-900 bg-amber-50 cursor-pointer'
+                                  : 'text-slate-400 bg-stone-100 cursor-not-allowed'
+                              }`}
+                            >
+                              {!canEdit && <Lock className="w-3 h-3" />}
+                              <span>Edit</span>
+                            </button>
+                            <button
+                              onClick={() => onDeleteProperty(prop)}
+                              className="text-xs font-semibold text-rose-700 hover:text-rose-800 bg-rose-50 px-2.5 py-1 rounded"
+                            >
+                              Delete
+                            </button>
+                          </div>
                         </div>
                       </div>
-                    </div>
-                  ))}
+                    );
+                  })}
                 </div>
               )}
             </div>
           )}
 
-          {/* 2. MY BOOKED VIEWINGS */}
           {activeTab === 'viewings' && (
             <div className="space-y-4">
               <div>
@@ -306,7 +375,9 @@ export const UserDashboardModal: React.FC<UserDashboardModalProps> = ({
                 <div className="text-center py-12 bg-white rounded-xl border border-stone-200 p-6">
                   <Calendar className="w-10 h-10 text-slate-300 mx-auto mb-2" />
                   <p className="text-xs font-semibold text-slate-700">No scheduled viewing appointments.</p>
-                  <p className="text-[11px] text-slate-500 mt-1">Browse our exclusive properties and click "Book Viewing" on any details page.</p>
+                  <p className="text-[11px] text-slate-500 mt-1">
+                    Browse properties and click &quot;Book Viewing&quot; on any details page.
+                  </p>
                 </div>
               ) : (
                 <div className="space-y-3">
@@ -317,7 +388,7 @@ export const UserDashboardModal: React.FC<UserDashboardModalProps> = ({
                     >
                       <div className="flex items-center gap-3.5">
                         <img
-                          src={viewing.propertyImage || 'https://images.unsplash.com/photo-1600585154340-be6161a56a0c?auto=format&fit=crop&w=400&q=80'}
+                          src={viewing.propertyImage}
                           alt={viewing.propertyTitle}
                           className="w-16 h-16 rounded-lg object-cover border shrink-0"
                           referrerPolicy="no-referrer"
@@ -329,8 +400,8 @@ export const UserDashboardModal: React.FC<UserDashboardModalProps> = ({
                             <span>{viewing.propertyLocation}</span>
                           </div>
                           <div className="flex items-center gap-3 mt-1 text-xs">
-                            <span className="font-semibold text-slate-800">📅 {viewing.date}</span>
-                            <span className="font-semibold text-slate-800">⏰ {viewing.timeSlot}</span>
+                            <span className="font-semibold text-slate-800">{viewing.date}</span>
+                            <span className="font-semibold text-slate-800">{viewing.timeSlot}</span>
                           </div>
                         </div>
                       </div>
@@ -366,7 +437,6 @@ export const UserDashboardModal: React.FC<UserDashboardModalProps> = ({
             </div>
           )}
 
-          {/* 3. RECEIVED INQUIRIES */}
           {activeTab === 'inquiries' && (
             <div className="space-y-4">
               <div>
@@ -380,7 +450,6 @@ export const UserDashboardModal: React.FC<UserDashboardModalProps> = ({
                 <div className="text-center py-12 bg-white rounded-xl border border-stone-200 p-6">
                   <Layers className="w-10 h-10 text-slate-300 mx-auto mb-2" />
                   <p className="text-xs font-semibold text-slate-700">No viewing requests received yet.</p>
-                  <p className="text-[11px] text-slate-500 mt-1">When buyers schedule viewings on your listed properties, they will appear here.</p>
                 </div>
               ) : (
                 <div className="space-y-3">
@@ -394,9 +463,9 @@ export const UserDashboardModal: React.FC<UserDashboardModalProps> = ({
                           <span className="text-[10px] uppercase font-bold text-amber-700">Property:</span>
                           <h5 className="text-xs font-bold text-slate-900">{inquiry.propertyTitle}</h5>
                         </div>
-                        <div className="flex items-center gap-2">
-                          <span className="text-xs font-bold text-slate-700">Appointment: {inquiry.date} at {inquiry.timeSlot}</span>
-                        </div>
+                        <span className="text-xs font-bold text-slate-700">
+                          Appointment: {inquiry.date} at {inquiry.timeSlot}
+                        </span>
                       </div>
 
                       <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 text-xs text-slate-600 bg-stone-50 p-3 rounded-lg">
@@ -458,7 +527,6 @@ export const UserDashboardModal: React.FC<UserDashboardModalProps> = ({
             </div>
           )}
 
-          {/* 4. SAVED FAVORITES */}
           {activeTab === 'favorites' && (
             <div className="space-y-4">
               <div>
@@ -470,7 +538,6 @@ export const UserDashboardModal: React.FC<UserDashboardModalProps> = ({
                 <div className="text-center py-12 bg-white rounded-xl border border-stone-200 p-6">
                   <Heart className="w-10 h-10 text-slate-300 mx-auto mb-2" />
                   <p className="text-xs font-semibold text-slate-700">No properties in your favorites list.</p>
-                  <p className="text-[11px] text-slate-500 mt-1">Click the heart icon on any property card to save it here.</p>
                 </div>
               ) : (
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
@@ -481,7 +548,7 @@ export const UserDashboardModal: React.FC<UserDashboardModalProps> = ({
                     >
                       <div className="flex gap-3">
                         <img
-                          src={prop.images?.[0] || 'https://images.unsplash.com/photo-1600585154340-be6161a56a0c?auto=format&fit=crop&w=400&q=80'}
+                          src={prop.images?.[0]}
                           alt={prop.title}
                           className="w-20 h-20 rounded-lg object-cover border shrink-0"
                           referrerPolicy="no-referrer"

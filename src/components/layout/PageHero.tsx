@@ -13,7 +13,7 @@ interface PageHeroProps {
 }
 
 const DEFAULT_IMAGE =
-  'https://images.unsplash.com/photo-1600596542815-ffad4c1539a9?auto=format&fit=crop&w=2000&q=85';
+  'https://images.unsplash.com/photo-1600596542815-ffad4c1539a9?auto=format&fit=crop&w=2000&q=85&fm=webp';
 
 export const PageHero: React.FC<PageHeroProps> = ({
   eyebrow,

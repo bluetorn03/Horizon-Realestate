@@ -51,7 +51,7 @@ export const PropertiesPage: React.FC = () => {
         eyebrow="OUR PORTFOLIO"
         title="Find Your Next Address"
         description="Browse our curated collection of luxury residences, land parcels and commercial assets across India — every listing title-verified and RERA-checked."
-        image="https://images.unsplash.com/photo-1512917774080-9991f1c4c750?auto=format&fit=crop&w=2000&q=85"
+        image="https://images.unsplash.com/photo-1512917774080-9991f1c4c750?auto=format&fit=crop&w=2000&q=85&fm=webp"
       />
 
       {/* Coastal-cards inspired Interactive 3D Fan Deck */}
